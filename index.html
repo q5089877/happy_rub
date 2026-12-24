@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>暖暖貼貼 ♥ 給美林的小遊戲</title>
-    <link rel="stylesheet" href="style.css?v=6">
+    <title>美林的星光小菜園 ♥</title>
+    <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
     <canvas id="gl-canvas"></canvas>
@@ -12,21 +12,21 @@
 
     <div class="hud top-left">
         <div class="title">
-            <span>給美林 ♥</span>
-            <span id="val-level" class="badge">Lv.1 微涼搓手</span>
+            <span>美林的小菜園 ♥</span>
+            <span id="val-level" class="badge">Lv.1 新手農夫</span>
         </div>
         <div class="metrics">
             <div class="metric">
-                <span class="label">暖心分數</span>
+                <span class="label">菜園分數</span>
                 <span id="val-score" class="value">0</span>
             </div>
             <div class="metric">
-                <span class="label">摩擦熱度</span>
-                <span id="val-temp" class="value">36.4 °C</span>
+                <span class="label">已收成</span>
+                <span id="val-harvest" class="value">0 顆</span>
             </div>
             <div class="metric">
-                <span class="label">接住小物</span>
-                <span id="val-melted" class="value">0</span>
+                <span class="label">溫暖澆水</span>
+                <span id="val-temp" class="value">暖暖中</span>
             </div>
             <div class="metric">
                 <span class="label">甜蜜彩蛋券</span>
@@ -40,16 +40,16 @@
 
     <div id="love-note" class="love-note">
         <div class="note-tag">老公的悄悄話</div>
-        <div id="note-text" class="note-text">拖著小熊來跟小兔輕輕貼貼吧 ♥</div>
+        <div id="note-text" class="note-text">點擊或滑過小菜圃就能播種、澆水加速長大與收成喔 ♥</div>
     </div>
 
     <div class="hud bottom-left controls" id="controls-panel">
         <div class="controls-header">
             <label class="slider-group">
-                <span>速度 <b id="lbl-speed">0.65x</b></span>
-                <input type="range" id="ctrl-speed" min="0.2" max="1.8" step="0.05" value="0.65">
+                <span>生長速度 <b id="lbl-speed">0.80x</b></span>
+                <input type="range" id="ctrl-speed" min="0.3" max="2.2" step="0.1" value="0.8">
             </label>
-            <button id="btn-reset" class="btn-mini" title="重新開始">↺</button>
+            <button id="btn-reset" class="btn-mini" title="重新開墾">↺</button>
             <button id="btn-collapse" class="btn-mini" title="收合/展開">▾</button>
         </div>
         <div class="btn-row">
@@ -60,10 +60,10 @@
             <button id="btn-audio" class="btn">音效:關</button>
         </div>
         <div class="tip">
-            左右拖曳小熊與小兔接住掉落的星星、花朵、愛心與禮物得分，搓越熱分數加成越高
+            點菜圃播種、滑過澆水加速、成熟點擊收成放煙火（點「柯南」看柯南煙火）
         </div>
     </div>
 
-    <script src="app.js?v=6"></script>
+    <script src="app.js?v=7"></script>
 </body>
 </html>

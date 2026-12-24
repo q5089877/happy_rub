@@ -18,8 +18,8 @@
     // UI elements
     const elLevel = document.getElementById("val-level");
     const elScore = document.getElementById("val-score");
+    const elHarvest = document.getElementById("val-harvest");
     const elTemp = document.getElementById("val-temp");
-    const elMelted = document.getElementById("val-melted");
     const elGifts = document.getElementById("val-gifts");
     const elBar = document.getElementById("warmth-bar");
     const elNoteBox = document.getElementById("love-note");
@@ -37,54 +37,56 @@
     const controlsPanel = document.getElementById("controls-panel");
     const elTitleText = document.querySelector(".title span:first-child");
 
-    // --- 1/1 Wedding Anniversary Detection (supports ?anniversary=1 preview) ---
+    // 1/1 Wedding Anniversary Detection (supports ?anniversary=1 preview)
     const nowDate = new Date();
     const params = new URLSearchParams(window.location.search);
     const isAnniversary = (nowDate.getMonth() === 0 && nowDate.getDate() === 1) || params.get("anniversary") === "1";
     const daysToAnniv = (nowDate.getMonth() === 11 && nowDate.getDate() >= 20) ? (32 - nowDate.getDate()) : 0;
 
     if (isAnniversary && elTitleText) {
-        elTitleText.textContent = "1/1 結婚紀念日 ♥ 美林";
+        elTitleText.textContent = "1/1 紀念日菜園 ♥ 美林";
     }
 
     const LEVELS = [
         {
             score: 0,
-            title: isAnniversary ? "Lv.1 紀念日快樂" : "Lv.1 微涼搓手",
+            title: isAnniversary ? "Lv.1 紀念日小農" : "Lv.1 萌芽菜園",
             note: isAnniversary
-                ? "1/1 結婚紀念日快樂，美林！謝謝你嫁給我，今年也要一直貼貼 ♥"
+                ? "1/1 結婚紀念日快樂，美林！一起在星空下種菜看煙火 ♥"
                 : (daysToAnniv > 0
-                    ? `再過 ${daysToAnniv} 天就是 1/1 結婚紀念日囉，先幫美林搓暖手心 ♥`
-                    : "美林，來回摩擦生熱，搓開冰霜小物就能放煙火跟無人機給你看 ♥")
+                    ? `再過 ${daysToAnniv} 天就是 1/1 結婚紀念日！先來幫美林的小菜園澆水收成 ♥`
+                    : "美林，點菜圃播種、滑過去澆水加速，成熟收成會放煙火喔 ♥")
         },
-        { score: 160, title: "Lv.2 手心升溫", note: "美林手冰冰的嗎？來，老公幫你慢慢搓熱～" },
-        { score: 420, title: "Lv.3 暖意融冰", note: "從 1/1 開始的每一天，都想把美林捧在手心搓暖" },
-        { score: 780, title: "Lv.4 熱情貼貼", note: "越搓越暖和，不管過幾個 1/1 都最愛跟美林貼貼" },
-        { score: 1250, title: "Lv.5 專屬暖爐", note: "解鎖老公 24H 專屬暖爐！陪美林看一輩子的 1/1 煙火 ♥" }
+        { score: 180, title: "Lv.2 暖心花農", note: "小熊幫美林鬆土澆水，草莓跟紅蘿蔔長得好快～" },
+        { score: 450, title: "Lv.3 豐收小園丁", note: "從 1/1 開始的每一天，都想陪美林把生活種得甜甜的" },
+        { score: 850, title: "Lv.4 星光莊園主", note: "戴上圍巾跟小皇冠！美林的小菜園大豐收 ♥" },
+        { score: 1350, title: "Lv.5 幸福大滿貫", note: "解鎖老公 24H 專屬煮飯＋種菜幫手！一輩子陪你看煙火 ♥" }
     ];
 
-    const ITEM_WORDS = {
-        1: ["接住愛心 ♥", "暖暖貼貼", "心動接住"],
-        2: ["接住星星 ★", "許個願 ★", "幸運星 +1"],
-        3: ["接住小花 ✿", "送你一朵花 ✿", "暖陽花開"],
-        4: ["接住月亮 ☾", "晚安好夢 ☾", "月光抱抱"]
+    // 5 Cute Crops: 1=Strawberry, 2=Carrot, 3=Tomato, 4=Sunflower, 5=Tulip
+    const CROPS = {
+        1: { name: "草莓", icon: "🍓", pts: 40 },
+        2: { name: "紅蘿蔔", icon: "🥕", pts: 35 },
+        3: { name: "小番茄", icon: "🍅", pts: 35 },
+        4: { name: "向日葵", icon: "🌻", pts: 45 },
+        5: { name: "鬱金香", icon: "🌷", pts: 55 }
     };
 
     const VOUCHERS = [
-        "搓開彩蛋券：1/1 紀念日大餐老公全包 ♥",
-        "搓開彩蛋券：老公肩頸按摩 10 分鐘",
-        "搓開彩蛋券：隨時指定宵夜點餐一次",
-        "搓開彩蛋券：專屬暖手寶 24 小時服務",
-        "搓開彩蛋券：無條件抱緊撒嬌特權",
-        "搓開彩蛋券：週末睡到自然醒 + 早餐"
+        "豐收彩蛋券：1/1 紀念日大餐老公全包 ♥",
+        "豐收彩蛋券：老公肩頸按摩 10 分鐘",
+        "豐收彩蛋券：隨時指定宵夜點餐一次",
+        "豐收彩蛋券：專屬暖手寶 24 小時服務",
+        "豐收彩蛋券：無條件抱緊撒嬌特權",
+        "豐收彩蛋券：週末睡到自然醒 + 早餐"
     ];
 
     const EXTRA_NOTES = [
-        "美林手冰冰的時候，直接伸進我口袋搓熱吧",
+        "美林種出來的菜一定最甜最好吃",
         "謝謝你在 1/1 成為我的老婆，餘生請多指教 ♥",
-        "美林是最可愛的老婆，沒有之一",
-        "累的時候就過來貼貼摩擦充電吧～",
-        "美林想看煙火與無人機，隨時都能放給你看 ♥"
+        "美林是最可愛的園丁，沒有之一",
+        "想看柯南煙火？點下方「柯南」按鈕馬上放給你看！",
+        "累的時候就靠著老公，一起看星空無人機吧 ♥"
     ];
 
     const game = {
@@ -93,20 +95,17 @@
         droneShow: true,
         audioEnabled: false,
         score: 0,
-        melted: 0,
+        harvested: 0,
         gifts: 0,
         combo: 0,
         comboTimer: 0.0,
         joyTimer: 0.0,
         levelIdx: 0,
-        warmth: 0.18,
-        frictionHeat: 0.0,
         time: 0.0,
         animTime: 0.0,
         noteCooldown: 0.0,
-        popRing: [0.5, 0.5, 1.0, 0.0],
-        fwGlowPos: [0.5, 0.7, 0.0],    // xy = last burst UV, z = intensity
-        fwGlowCol: [0.90, 0.68, 0.72]  // rgb = soft pastel sky reflection tint
+        fwGlowPos: [0.5, 0.72, 0.0],
+        fwGlowCol: [0.90, 0.68, 0.72]
     };
 
     ctrlSpeed.addEventListener("input", () => {
@@ -156,11 +155,9 @@
         btnCollapse.textContent = collapsed ? "▴" : "▾";
     });
 
-    // --- Soft Friction Rustle + Music-Box + Gentle Distant Firework Audio ---
+    // --- Gentle Music-Box & Soft Firework Audio ---
     const audio = {
         ctx: null,
-        rubGain: null,
-        rubFilter: null,
         noiseBuf: null,
         scale: [392.0, 440.0, 493.88, 587.33, 659.25, 783.99],
         init() {
@@ -168,7 +165,6 @@
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return;
             this.ctx = new AudioCtx();
-
             const bufLen = this.ctx.sampleRate * 2;
             const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
             const data = buf.getChannelData(0);
@@ -178,85 +174,50 @@
                 data[i] = last * 2.4;
             }
             this.noiseBuf = buf;
-
-            const src = this.ctx.createBufferSource();
-            src.buffer = buf;
-            src.loop = true;
-
-            this.rubFilter = this.ctx.createBiquadFilter();
-            this.rubFilter.type = "bandpass";
-            this.rubFilter.frequency.value = 340;
-            this.rubFilter.Q.value = 1.2;
-
-            this.rubGain = this.ctx.createGain();
-            this.rubGain.gain.value = 0.0;
-
-            src.connect(this.rubFilter);
-            this.rubFilter.connect(this.rubGain);
-            this.rubGain.connect(this.ctx.destination);
-            src.start();
-        },
-        updateRub(intensity) {
-            if (!this.ctx || !this.rubGain) return;
-            const now = this.ctx.currentTime;
-            if (!game.audioEnabled) {
-                this.rubGain.gain.setTargetAtTime(0.0, now, 0.05);
-                return;
-            }
-            if (this.ctx.state === "suspended") this.ctx.resume();
-            this.rubGain.gain.setTargetAtTime(Math.min(0.15, intensity * 0.14), now, 0.05);
-            this.rubFilter.frequency.setTargetAtTime(240 + intensity * 360, now, 0.06);
         },
         playNote(freq, delay, vol) {
             if (!this.ctx || !game.audioEnabled) return;
+            if (this.ctx.state === "suspended") this.ctx.resume();
             const now = this.ctx.currentTime + delay;
             const osc = this.ctx.createOscillator();
             const gain = this.ctx.createGain();
             osc.type = "sine";
             osc.frequency.setValueAtTime(freq, now);
             gain.gain.setValueAtTime(0.0008, now);
-            gain.gain.exponentialRampToValueAtTime(vol, now + 0.025);
-            gain.gain.exponentialRampToValueAtTime(0.0006, now + 0.55);
+            gain.gain.exponentialRampToValueAtTime(vol, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0006, now + 0.45);
             osc.connect(gain);
             gain.connect(this.ctx.destination);
             osc.start(now);
-            osc.stop(now + 0.58);
+            osc.stop(now + 0.48);
         },
-        chimeItem(combo, isSpecial) {
-            if (!this.ctx || !game.audioEnabled) return;
-            if (this.ctx.state === "suspended") this.ctx.resume();
+        chimePlant() { this.playNote(329.63, 0, 0.032); },
+        chimeWater() { this.playNote(493.88, 0, 0.022); },
+        chimeHarvest(combo, isBonus) {
             const idx = Math.min(this.scale.length - 1, Math.max(0, combo - 1));
             const base = this.scale[idx];
-            this.playNote(base, 0.0, 0.040);
-            if (isSpecial) {
-                this.playNote(base * 1.25, 0.10, 0.036);
-                this.playNote(base * 1.5, 0.20, 0.034);
-            } else if (combo >= 2) {
-                this.playNote(base * 1.25, 0.09, 0.026);
-            }
+            this.playNote(base, 0.0, 0.044);
+            this.playNote(base * 1.25, 0.08, 0.036);
+            if (isBonus) this.playNote(base * 1.5, 0.16, 0.038);
         },
-        // Gentle muffled distant firework bloom sound
         fireworkBloom() {
             if (!this.ctx || !game.audioEnabled || !this.noiseBuf) return;
             if (this.ctx.state === "suspended") this.ctx.resume();
             const now = this.ctx.currentTime;
             const src = this.ctx.createBufferSource();
             src.buffer = this.noiseBuf;
-
             const filt = this.ctx.createBiquadFilter();
             filt.type = "lowpass";
-            filt.frequency.setValueAtTime(420, now);
+            filt.frequency.setValueAtTime(400, now);
             filt.frequency.exponentialRampToValueAtTime(110, now + 0.55);
-
             const gain = this.ctx.createGain();
             gain.gain.setValueAtTime(0.001, now);
-            gain.gain.linearRampToValueAtTime(0.085, now + 0.03);
-            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.60);
-
+            gain.gain.linearRampToValueAtTime(0.08, now + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.58);
             src.connect(filt);
             filt.connect(gain);
             gain.connect(this.ctx.destination);
-            src.start(now, Math.random() * 0.8, 0.65);
+            src.start(now, Math.random() * 0.8, 0.62);
         }
     };
 
@@ -264,7 +225,7 @@
         game.audioEnabled = !game.audioEnabled;
         if (game.audioEnabled) {
             audio.init();
-            audio.chimeItem(1, false);
+            audio.chimeHarvest(1, false);
         }
         btnAudio.classList.toggle("active", game.audioEnabled);
         btnAudio.textContent = game.audioEnabled ? "音效:開" : "音效:關";
@@ -309,72 +270,24 @@
         gl_Position = vec4(p, 0.0, 1.0);
     }`;
 
-    // --- Pass 1: Friction Thermal Diffusion Field ---
-    const SIM_FS = `#version 300 es
-    precision highp float;
-
-    in vec2 vUv;
-    out vec4 outState;
-
-    uniform sampler2D uPrev;
-    uniform vec2 uTexel;
-    uniform float uDt;
-    uniform float uAspect;
-    uniform vec4 uRubPos;
-    uniform float uRubHeat;
-    uniform vec3 uBurstPos;
-
-    float distToSegment(vec2 p, vec2 a, vec2 b, vec2 scale) {
-        vec2 pa = (p - a) * scale;
-        vec2 ba = (b - a) * scale;
-        float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
-        return length(pa - ba * h);
-    }
-
-    void main() {
-        vec4 c = texture(uPrev, vUv);
-        vec4 l = texture(uPrev, vUv - vec2(uTexel.x, 0.0));
-        vec4 r = texture(uPrev, vUv + vec2(uTexel.x, 0.0));
-        vec4 d = texture(uPrev, vUv - vec2(0.0, uTexel.y));
-        vec4 u = texture(uPrev, vUv + vec2(0.0, uTexel.y));
-
-        float lap = (l.r + r.r + d.r + u.r - 4.0 * c.r);
-        float heat = c.r + lap * 0.23;
-        heat = max(0.0, heat - heat * 0.16 * uDt);
-
-        vec2 scale = vec2(uAspect, 1.0);
-        if (uRubHeat > 0.001) {
-            float dist = distToSegment(vUv, uRubPos.zw, uRubPos.xy, scale);
-            heat += uRubHeat * exp(-(dist * dist) / 0.0085);
-        }
-
-        if (uBurstPos.z > 0.001) {
-            float db = length((vUv - uBurstPos.xy) * scale);
-            heat += uBurstPos.z * exp(-(db * db) / 0.014);
-        }
-
-        outState = vec4(clamp(heat, 0.0, 1.0), 0.0, 0.0, 1.0);
-    }`;
-
-    // --- Pass 2: Frosted Canvas Melted by Friction + Plushies + Frosted Items ---
+    // --- Main Scene Shader: Starry Night Sky + Cozy 6-Plot Garden + 5 Crops + Bear & Bunny ---
     const RENDER_FS = `#version 300 es
     precision highp float;
 
     in vec2 vUv;
     out vec4 fragColor;
 
-    uniform sampler2D uWarmth;
     uniform vec2 uRes;
     uniform float uTime;
-    uniform float uFriction;
     uniform float uJoy;
+    uniform float uLevel;
     uniform vec4 uBear;
     uniform vec4 uBunny;
-    uniform vec4 uItems[6];
-    uniform vec4 uPopRing;
-    uniform vec3 uFwGlowPos; // xy = burst UV, z = soft intensity
-    uniform vec3 uFwGlowCol; // rgb = soft pastel reflection color
-    uniform float uLevel;    // 0..4 level-up accessories
+    // 6 garden plots: xy = center UV, z = cropType (0=empty, 1..5), w = growth (0..1, >=1 ripe!)
+    uniform vec4 uPlots[6];
+    uniform float uWaterBoost[6];
+    uniform vec3 uFwGlowPos;
+    uniform vec3 uFwGlowCol;
 
     float hash(vec2 p) {
         p = fract(p * vec2(123.34, 456.21));
@@ -391,17 +304,6 @@
             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
             u.y
         );
-    }
-
-    float fbm(vec2 p) {
-        float v = 0.0;
-        float a = 0.5;
-        for (int i = 0; i < 3; i++) {
-            v += a * noise(p);
-            p *= 2.05;
-            a *= 0.5;
-        }
-        return v;
     }
 
     float sdCircle(vec2 p, vec2 c, float r) { return length(p - c) - r; }
@@ -421,282 +323,270 @@
         return mix(b, a, h) - k * h * (1.0 - h);
     }
 
-    float sdHeart(vec2 p) {
-        p.x = abs(p.x);
-        p.y = p.y + 0.35;
-        if (p.y + p.x > 1.0) {
-            return sqrt(dot(p - vec2(0.25, 0.75), p - vec2(0.25, 0.75))) - sqrt(2.0) / 4.0;
-        }
-        return sqrt(min(
-            dot(p - vec2(0.0, 1.0), p - vec2(0.0, 1.0)),
-            dot(p - 0.5 * max(p.x + p.y, 0.0), p - 0.5 * max(p.x + p.y, 0.0))
-        )) * sign(p.x - p.y);
-    }
-
-    float sdStar5(vec2 p, float r, float rf) {
-        const vec2 k1 = vec2(0.809016994375, -0.587785252292);
-        const vec2 k2 = vec2(-k1.x, k1.y);
-        p.x = abs(p.x);
-        p -= 2.0 * max(dot(k1, p), 0.0) * k1;
-        p -= 2.0 * max(dot(k2, p), 0.0) * k2;
-        p.x = abs(p.x);
-        p.y -= r;
-        vec2 ba = rf * vec2(-k1.y, k1.x) - vec2(0.0, 1.0);
-        float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r);
-        return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y);
-    }
-
-    float sdFlower(vec2 p) {
-        float ang = atan(p.y, p.x);
-        return length(p) - (0.55 + 0.24 * cos(ang * 5.0));
-    }
-
-    float sdMoon(vec2 p) {
-        float d1 = length(p) - 0.68;
-        float d2 = length(p - vec2(0.28, 0.14)) - 0.56;
-        return max(d1, -d2);
-    }
-
     vec3 drawFace(vec3 col, vec2 local, float happy, float blink, vec3 cheekCol) {
-        float cheekL = exp(-dot(local - vec2(-0.032, -0.008), local - vec2(-0.032, -0.008)) * 4200.0);
-        float cheekR = exp(-dot(local - vec2( 0.032, -0.008), local - vec2( 0.032, -0.008)) * 4200.0);
-        col = mix(col, cheekCol, clamp((cheekL + cheekR) * (0.35 + happy * 0.52), 0.0, 0.80));
+        float cheekL = exp(-dot(local - vec2(-0.028, -0.007), local - vec2(-0.028, -0.007)) * 5200.0);
+        float cheekR = exp(-dot(local - vec2( 0.028, -0.007), local - vec2( 0.028, -0.007)) * 5200.0);
+        col = mix(col, cheekCol, clamp((cheekL + cheekR) * (0.38 + happy * 0.45), 0.0, 0.78));
 
         vec3 ink = vec3(0.24, 0.17, 0.19);
         float eyeMask = 0.0;
 
-        if (happy > 0.28 || blink > 0.5) {
+        if (happy > 0.30 || blink > 0.5) {
             for (int s = -1; s <= 1; s += 2) {
-                vec2 e = local - vec2(float(s) * 0.022, 0.006);
-                float arc = abs(length(e - vec2(0.0, -0.006)) - 0.011);
-                float topOnly = step(-0.002, e.y);
-                eyeMask = max(eyeMask, smoothstep(0.0038, 0.0012, arc) * topOnly);
+                vec2 e = local - vec2(float(s) * 0.020, 0.005);
+                float arc = abs(length(e - vec2(0.0, -0.005)) - 0.010);
+                eyeMask = max(eyeMask, smoothstep(0.0035, 0.0012, arc) * step(-0.002, e.y));
             }
         } else {
-            float eL = smoothstep(0.0068, 0.0042, length(local - vec2(-0.022, 0.007)));
-            float eR = smoothstep(0.0068, 0.0042, length(local - vec2( 0.022, 0.007)));
+            float eL = smoothstep(0.0062, 0.0038, length(local - vec2(-0.020, 0.006)));
+            float eR = smoothstep(0.0062, 0.0038, length(local - vec2( 0.020, 0.006)));
             eyeMask = max(eL, eR);
         }
 
-        vec2 m = local - vec2(0.0, -0.004);
-        float smileArc = abs(length(m - vec2(0.0, 0.008)) - 0.011);
-        float smileMask = smoothstep(0.0032, 0.0010, smileArc) * step(m.y, 0.003);
+        vec2 m = local - vec2(0.0, -0.003);
+        float smileArc = abs(length(m - vec2(0.0, 0.007)) - 0.010);
+        float smileMask = smoothstep(0.0030, 0.0010, smileArc) * step(m.y, 0.002);
 
-        col = mix(col, ink, max(eyeMask, smileMask) * 0.88);
+        return mix(col, ink, max(eyeMask, smileMask) * 0.88);
+    }
+
+    // Draw cute crop inside a garden plot (local coords normalized to plot scale)
+    vec3 drawCrop(vec3 col, vec2 q, float type, float growth, float time) {
+        if (type < 0.5) return col;
+
+        float ripe = step(0.99, growth);
+        float bob = ripe * 0.06 * abs(sin(time * 4.2));
+        q.y -= bob;
+
+        // Stage 1: Cute twin green sprout leaves
+        float sGrow = clamp(growth * 2.0, 0.15, 1.0);
+        vec2 qs = q / sGrow;
+        float stem = sdBox(qs - vec2(0.0, 0.08), vec2(0.04, 0.12));
+        float leafL = sdEllipse(qs - vec2(-0.16, 0.22), vec2(0.0), vec2(0.16, 0.085));
+        float leafR = sdEllipse(qs - vec2( 0.16, 0.22), vec2(0.0), vec2(0.16, 0.085));
+        float dSprout = min(stem, min(leafL, leafR));
+        vec3 leafCol = vec3(0.42, 0.64, 0.44);
+        col = mix(col, leafCol, smoothstep(0.04, -0.02, dSprout));
+
+        if (growth < 0.42) return col;
+
+        // Stage 2 & 3: Plump cute crop grows in!
+        float cScale = clamp((growth - 0.35) / 0.65, 0.2, 1.0);
+        vec2 qc = (q - vec2(0.0, 0.26 * cScale)) / cScale;
+
+        if (type < 1.5) {
+            // 1: Strawberry (草莓)
+            vec2 sb = qc;
+            sb.x /= (1.0 + sb.y * 0.45);
+            float dBerry = length(sb) - 0.34;
+            float dCap = sdEllipse(qc - vec2(0.0, 0.30), vec2(0.0), vec2(0.24, 0.09));
+            vec3 berryCol = mix(vec3(0.74, 0.48, 0.50), vec3(0.88, 0.38, 0.46), cScale);
+            // Tiny cream seeds
+            float seed = smoothstep(0.06, 0.02, length(fract(qc * 3.8 + 0.5) - 0.5));
+            berryCol = mix(berryCol, vec3(0.92, 0.86, 0.72), seed * 0.45);
+            col = mix(col, berryCol, smoothstep(0.04, -0.02, dBerry));
+            col = mix(col, vec3(0.38, 0.62, 0.40), smoothstep(0.04, -0.02, dCap));
+        } else if (type < 2.5) {
+            // 2: Carrot (紅蘿蔔)
+            vec2 cr = qc;
+            cr.x /= clamp(0.65 + (cr.y + 0.35) * 0.85, 0.25, 1.4);
+            float dRoot = sdEllipse(cr - vec2(0.0, -0.04), vec2(0.0), vec2(0.24, 0.36));
+            float top1 = sdEllipse(qc - vec2(-0.10, 0.34), vec2(0.0), vec2(0.09, 0.16));
+            float top2 = sdEllipse(qc - vec2( 0.10, 0.34), vec2(0.0), vec2(0.09, 0.16));
+            col = mix(col, vec3(0.88, 0.56, 0.36), smoothstep(0.04, -0.02, dRoot));
+            col = mix(col, vec3(0.40, 0.64, 0.42), smoothstep(0.04, -0.02, min(top1, top2)));
+        } else if (type < 3.5) {
+            // 3: Tomato (小番茄)
+            float dTom = sdEllipse(qc, vec2(0.0), vec2(0.36, 0.31));
+            float dStar = sdEllipse(qc - vec2(0.0, 0.28), vec2(0.0), vec2(0.20, 0.08));
+            vec3 tomCol = mix(vec3(0.68, 0.58, 0.40), vec3(0.86, 0.38, 0.36), cScale);
+            float shine = smoothstep(0.12, 0.04, length(qc - vec2(-0.12, 0.10)));
+            tomCol = mix(tomCol, vec3(0.95, 0.84, 0.80), shine * 0.45);
+            col = mix(col, tomCol, smoothstep(0.04, -0.02, dTom));
+            col = mix(col, vec3(0.38, 0.62, 0.40), smoothstep(0.04, -0.02, dStar));
+        } else if (type < 4.5) {
+            // 4: Sunflower (向日葵)
+            float ang = atan(qc.y, qc.x);
+            float rad = length(qc);
+            float dPetal = rad - (0.34 + 0.09 * cos(ang * 8.0));
+            float dCore = rad - 0.19;
+            col = mix(col, vec3(0.90, 0.78, 0.42), smoothstep(0.04, -0.02, dPetal));
+            col = mix(col, vec3(0.44, 0.30, 0.24), smoothstep(0.04, -0.02, dCore));
+        } else {
+            // 5: Tulip (鬱金香)
+            float pL = sdEllipse(qc - vec2(-0.14, 0.02), vec2(0.0), vec2(0.18, 0.30));
+            float pR = sdEllipse(qc - vec2( 0.14, 0.02), vec2(0.0), vec2(0.18, 0.30));
+            float pC = sdEllipse(qc - vec2( 0.00, 0.08), vec2(0.0), vec2(0.19, 0.32));
+            float dTulip = min(pC, min(pL, pR));
+            vec3 tCol = mix(vec3(0.84, 0.54, 0.66), vec3(0.92, 0.72, 0.78), clamp(qc.y + 0.4, 0.0, 1.0));
+            col = mix(col, tCol, smoothstep(0.04, -0.02, dTulip));
+        }
+
+        // Gentle warm golden halo when ripe & ready to harvest!
+        if (ripe > 0.5) {
+            float ring = exp(-pow((length(qc) - 0.52) * 8.0, 2.0)) * (0.45 + 0.35 * sin(time * 4.0));
+            col = mix(col, vec3(0.94, 0.84, 0.62), ring * 0.60);
+        }
+
         return col;
     }
 
     void main() {
         vec2 aspect = vec2(uRes.x / max(uRes.y, 1.0), 1.0);
         vec2 p = vUv * aspect;
+        float mob = clamp(uRes.x / max(uRes.y, 1.0), 0.60, 1.0);
 
-        float frostTex = fbm(p * 8.5);
-        float paper = noise(p * 110.0) * 0.016;
-        vec3 coldFrost = vec3(0.165, 0.185, 0.235) + frostTex * 0.050 + paper;
-        vec3 warmCozy = vec3(0.275, 0.185, 0.215) + paper;
+        // --- Cozy Split Background: Starry Twilight Sky (top) + Soft Garden Meadow (bottom) ---
+        float horizon = 0.53 + 0.015 * sin(vUv.x * 5.0);
+        float skyGrad = clamp((vUv.y - horizon) / (1.0 - horizon), 0.0, 1.0);
+        vec3 skyCol = mix(vec3(0.22, 0.19, 0.26), vec3(0.14, 0.14, 0.21), skyGrad);
 
-        float w = texture(uWarmth, vUv).r;
-        vec3 col = mix(coldFrost, warmCozy, smoothstep(0.04, 0.35, w));
-        col = mix(col, vec3(0.55, 0.34, 0.36), smoothstep(0.28, 0.90, w) * 0.70);
+        // Tiny gentle twinkling background stars in the sky
+        vec2 starGrid = floor(p * 34.0);
+        float sHash = hash(starGrid);
+        if (vUv.y > horizon + 0.02 && sHash > 0.965) {
+            vec2 sf = fract(p * 34.0) - 0.5;
+            float tw = 0.5 + 0.5 * sin(uTime * 2.5 + sHash * 40.0);
+            float starDot = smoothstep(0.22, 0.04, length(sf)) * tw * 0.45;
+            skyCol += vec3(0.90, 0.86, 0.78) * starDot;
+        }
 
-        // Soft ambient firework sky reflection across the frosted clouds
+        // Soft firework reflection across the night sky
         if (uFwGlowPos.z > 0.005) {
             vec2 fc = uFwGlowPos.xy * aspect;
-            float fDist = length(p - fc);
-            float skyGlow = exp(-fDist * fDist * 4.2) * uFwGlowPos.z;
-            col += uFwGlowCol * skyGlow * (0.14 + frostTex * 0.10);
+            float skyGlow = exp(-dot(p - fc, p - fc) * 4.0) * uFwGlowPos.z;
+            skyCol += uFwGlowCol * skyGlow * 0.20;
         }
 
-        if (uPopRing.z < 0.99) {
-            vec2 pc = uPopRing.xy * aspect;
-            float dist = length(p - pc);
-            float rad = 0.03 + uPopRing.z * (uPopRing.w > 4.5 ? 0.22 : 0.15);
-            float fade = (1.0 - uPopRing.z) * (1.0 - uPopRing.z);
-            float ring = exp(-pow((dist - rad) * 40.0, 2.0)) * fade;
-            vec3 ringCol = vec3(0.80, 0.56, 0.62);
-            if (uPopRing.w > 4.5) ringCol = vec3(0.84, 0.70, 0.54);
-            else if (uPopRing.w > 3.5) ringCol = vec3(0.72, 0.70, 0.84);
-            else if (uPopRing.w > 2.5) ringCol = vec3(0.82, 0.66, 0.72);
-            else if (uPopRing.w > 1.5) ringCol = vec3(0.84, 0.76, 0.58);
-            col = mix(col, ringCol, ring * 0.52);
-        }
+        // Soft matte evening meadow ground
+        float grassTex = noise(p * 45.0) * 0.025;
+        vec3 meadowCol = mix(vec3(0.18, 0.24, 0.20), vec3(0.22, 0.29, 0.23), clamp(vUv.y / horizon, 0.0, 1.0)) + grassTex;
+        vec3 col = mix(meadowCol, skyCol, smoothstep(horizon - 0.015, horizon + 0.015, vUv.y));
 
-        // Portrait-aware scale so characters & items have plenty of room on phones
-        float mob = clamp(uRes.x / max(uRes.y, 1.0), 0.62, 1.0);
-
-        // --- Frosted Collectibles ---
+        // --- 6 Cozy Raised Garden Soil Plots (3 x 2) ---
+        vec2 plotHalf = vec2(0.088, 0.044) * mob;
         for (int i = 0; i < 6; i++) {
-            vec4 it = uItems[i];
-            if (it.z < 0.5) continue;
-            vec2 ic = it.xy * aspect;
-            float melt = clamp(it.w, 0.0, 1.0);
-            float r = 0.042 * mob * (1.0 + melt * 0.10 + 0.025 * sin(uTime * 2.2 + float(i)));
+            vec4 pl = uPlots[i];
+            vec2 pc = pl.xy * aspect;
+            vec2 q = p - pc;
 
-            float dBubble = length(p - ic) - r;
-            float fill = smoothstep(0.006, -0.004, dBubble);
-            float rim = smoothstep(0.008, 0.0, abs(dBubble));
-            vec2 q = (p - ic) / (r * 0.76);
+            // Soft wooden/stone border + warm soil bed
+            float dFrame = sdBox(q, plotHalf + vec2(0.010, 0.008) * mob) - 0.018 * mob;
+            float dSoil = sdBox(q, plotHalf) - 0.014 * mob;
 
-            vec3 iconCol = vec3(0.84, 0.58, 0.64);
-            float iconMask = 0.0;
+            vec3 frameCol = vec3(0.38, 0.30, 0.26);
+            // Soil darkens slightly into rich moist cocoa when watered!
+            float wet = clamp(uWaterBoost[i], 0.0, 1.0);
+            vec3 drySoil = vec3(0.30, 0.23, 0.20);
+            vec3 wetSoil = vec3(0.24, 0.18, 0.18);
+            vec3 soilCol = mix(drySoil, wetSoil, wet) + noise(p * 90.0) * 0.02;
 
-            if (it.z < 1.5) {
-                iconMask = smoothstep(0.10, -0.06, sdHeart(q * 1.25));
-            } else if (it.z < 2.5) {
-                iconCol = vec3(0.88, 0.80, 0.60);
-                iconMask = smoothstep(0.08, -0.04, sdStar5(q, 0.72, 0.48));
-            } else if (it.z < 3.5) {
-                iconCol = vec3(0.88, 0.70, 0.76);
-                iconMask = smoothstep(0.08, -0.04, sdFlower(q));
-                iconCol = mix(iconCol, vec3(0.88, 0.78, 0.58), smoothstep(0.24, 0.14, length(q)));
-            } else if (it.z < 4.5) {
-                iconCol = vec3(0.84, 0.80, 0.68);
-                iconMask = smoothstep(0.08, -0.04, sdMoon(q));
-            } else {
-                float dBox = sdBox(q, vec2(0.48, 0.44)) - 0.08;
-                iconMask = smoothstep(0.07, -0.03, dBox);
-                float ribbon = max(smoothstep(0.14, 0.08, abs(q.x)), smoothstep(0.14, 0.08, abs(q.y)));
-                iconCol = mix(vec3(0.86, 0.72, 0.58), vec3(0.82, 0.48, 0.54), ribbon);
+            col = mix(col, frameCol, smoothstep(0.005, -0.003, dFrame));
+            col = mix(col, soilCol, smoothstep(0.005, -0.003, dSoil));
+
+            // Tiny soil furrow lines
+            float furrow = smoothstep(0.004, 0.001, abs(sin(q.y * 190.0 / mob))) * smoothstep(0.0, -0.008, dSoil);
+            col = mix(col, soilCol * 0.85, furrow * 0.35);
+
+            // Subtle growth progress bar along front edge of soil
+            if (pl.z > 0.5 && pl.w < 0.99) {
+                vec2 bp = q - vec2(0.0, -plotHalf.y - 0.003 * mob);
+                float barBg = smoothstep(0.004 * mob, 0.001, abs(bp.y)) * step(abs(bp.x), plotHalf.x * 0.85);
+                float barFill = barBg * step(bp.x, -plotHalf.x * 0.85 + pl.w * plotHalf.x * 1.7);
+                col = mix(col, vec3(0.20, 0.17, 0.18), barBg * 0.6);
+                col = mix(col, vec3(0.60, 0.78, 0.56), barFill * 0.9);
             }
 
-            vec3 shellCol = mix(vec3(0.38, 0.43, 0.52), vec3(0.62, 0.42, 0.46), melt);
-            vec3 shownIcon = mix(mix(iconCol, vec3(0.62, 0.67, 0.74), 0.55), iconCol, melt);
-
-            col = mix(col, shellCol, fill * (0.62 - melt * 0.22));
-            col = mix(col, shownIcon, iconMask * (0.48 + melt * 0.45));
-            col = mix(col, mix(vec3(0.62, 0.68, 0.78), vec3(0.86, 0.68, 0.64), melt), rim * 0.55);
+            // Draw the crop growing out of the soil!
+            vec2 cropLocal = (q - vec2(0.0, -0.006 * mob)) / (0.095 * mob);
+            col = drawCrop(col, cropLocal, pl.z, pl.w, uTime + float(i));
         }
 
-        // --- Cute Rubbing Plushies ---
-        float happyLevel = max(uFriction, uJoy);
-        float hopOffset = sin(uJoy * 3.14159) * 0.015;
+        // --- Cute Gardener Bear & Bunny ---
+        float hop = sin(uJoy * 3.14159) * 0.015;
+        vec2 cBear = (uBear.xy + vec2(0.0, hop)) * aspect;
+        vec2 cBunny = (uBunny.xy + vec2(0.0, hop)) * aspect;
+        vec3 fwRim = uFwGlowCol * uFwGlowPos.z * 0.24;
 
-        vec2 cBear = (uBear.xy + vec2(0.0, hopOffset)) * aspect;
-        vec2 cBunny = (uBunny.xy + vec2(0.0, hopOffset)) * aspect;
+        vec2 lb = (p - cBear) / (mob * 0.82);
+        float dBear = smin(
+            sdEllipse(lb, vec2(0.0), vec2(0.068, 0.062)),
+            min(sdCircle(lb, vec2(-0.045, 0.048), 0.022), sdCircle(lb, vec2(0.045, 0.048), 0.022)),
+            0.012
+        ) * mob * 0.82;
 
-        float rubVib = uFriction * 0.075 * sin(uTime * 11.0);
-        float sqA = 1.0 + rubVib;
-        float sqB = 1.0 - rubVib;
-
-        vec2 lb = (p - cBear) / mob;
-        float bearBody = sdEllipse(lb, vec2(0.0), vec2(0.072 * sqA, 0.066 / sqA));
-        float bearEarL = sdCircle(lb, vec2(-0.048, 0.052), 0.023);
-        float bearEarR = sdCircle(lb, vec2( 0.048, 0.052), 0.023);
-        float dBear = smin(bearBody, min(bearEarL, bearEarR), 0.012) * mob;
-
-        vec2 lr = (p - cBunny) / mob;
-        float bunnyBody = sdEllipse(lr, vec2(0.0), vec2(0.068 * sqB, 0.064 / sqB));
-        float bunnyEarL = sdEllipse(lr, vec2(-0.026, 0.072), vec2(0.017, 0.040));
-        float bunnyEarR = sdEllipse(lr, vec2( 0.026, 0.072), vec2(0.017, 0.040));
-        float dBunny = smin(bunnyBody, min(bunnyEarL, bunnyEarR), 0.010) * mob;
-
-        float dUnion = smin(dBear, dBunny, 0.036);
-        float softAura = exp(-max(dUnion, 0.0) * 12.0) * (0.06 + uFriction * 0.24);
-        col += vec3(0.68, 0.40, 0.40) * softAura;
-
-        // Lv.4+ Gentle glowing warmth ribbon connecting Bear & Bunny when close
-        if (uLevel >= 3.0) {
-            vec2 pa = p - cBear;
-            vec2 ba = cBunny - cBear;
-            float hRib = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
-            float dRib = length(pa - ba * hRib);
-            float ribMask = smoothstep(0.014 * mob, 0.003 * mob, dRib) * smoothstep(0.32, 0.14, length(ba));
-            col = mix(col, vec3(0.90, 0.72, 0.68), ribMask * 0.38);
-        }
-
-        // Firework top-rim reflection color on plushies
-        vec3 fwRimCol = uFwGlowCol * uFwGlowPos.z * 0.24;
-
-        float bearMask = smoothstep(0.005, -0.003, dBear);
+        float bearMask = smoothstep(0.004, -0.003, dBear);
         if (bearMask > 0.001) {
             float shade = clamp(0.75 + lb.y * 2.8 - lb.x * 1.2, 0.65, 1.05);
             vec3 bearCol = vec3(0.78, 0.58, 0.50) * shade;
-            float belly = smoothstep(0.038, 0.012, length(lb - vec2(0.0, -0.022)));
-            bearCol = mix(bearCol, vec3(0.86, 0.72, 0.64), belly * 0.45);
-            // Soft firework ambient reflection on top of Bear's head
-            bearCol += fwRimCol * smoothstep(-0.01, 0.06, lb.y);
-            // Lv.2+ Cozy knitted pastel scarf
+            bearCol = mix(bearCol, vec3(0.86, 0.72, 0.64), smoothstep(0.036, 0.012, length(lb - vec2(0.0, -0.02))) * 0.45);
+            bearCol += fwRim * smoothstep(-0.01, 0.05, lb.y);
             if (uLevel >= 1.0) {
-                float scarfBand = smoothstep(0.014, 0.007, abs(lb.y + 0.038)) * smoothstep(0.062, 0.048, abs(lb.x));
-                float scarfTail = smoothstep(0.010, 0.004, abs(lb.x - 0.022)) * step(lb.y, -0.034) * step(-0.064, lb.y);
-                bearCol = mix(bearCol, vec3(0.76, 0.42, 0.48), max(scarfBand, scarfTail) * 0.88);
+                float scarf = smoothstep(0.013, 0.006, abs(lb.y + 0.035)) * smoothstep(0.058, 0.044, abs(lb.x));
+                bearCol = mix(bearCol, vec3(0.76, 0.42, 0.48), scarf * 0.88);
             }
-            bearCol = drawFace(bearCol, lb, happyLevel, uBear.w, vec3(0.86, 0.52, 0.54));
+            bearCol = drawFace(bearCol, lb, uJoy, uBear.w, vec3(0.86, 0.52, 0.54));
             col = mix(col, bearCol, bearMask);
         }
 
-        // Lv.4+ Tiny champagne-gold crown on Bear
         if (uLevel >= 3.0) {
-            vec2 cr = lb - vec2(0.0, 0.072);
-            float baseC = sdBox(cr, vec2(0.022, 0.010));
-            float p1 = sdCircle(cr, vec2(-0.016, 0.012), 0.007);
-            float p2 = sdCircle(cr, vec2( 0.000, 0.016), 0.008);
-            float p3 = sdCircle(cr, vec2( 0.016, 0.012), 0.007);
-            float dCrown = min(baseC, min(p1, min(p2, p3)));
+            vec2 cr = lb - vec2(0.0, 0.068);
+            float dCrown = min(sdBox(cr, vec2(0.020, 0.009)), sdCircle(cr, vec2(0.0, 0.014), 0.008));
             col = mix(col, vec3(0.90, 0.78, 0.56), smoothstep(0.004, -0.002, dCrown));
         }
 
-        float bunnyMask = smoothstep(0.005, -0.003, dBunny);
+        vec2 lr = (p - cBunny) / (mob * 0.82);
+        float dBunny = smin(
+            sdEllipse(lr, vec2(0.0), vec2(0.064, 0.060)),
+            min(sdEllipse(lr, vec2(-0.024, 0.068), vec2(0.016, 0.038)), sdEllipse(lr, vec2(0.024, 0.068), vec2(0.016, 0.038))),
+            0.010
+        ) * mob * 0.82;
+
+        float bunnyMask = smoothstep(0.004, -0.003, dBunny);
         if (bunnyMask > 0.001) {
             float shade = clamp(0.76 + lr.y * 2.8 + lr.x * 1.2, 0.65, 1.05);
             vec3 bunnyCol = vec3(0.84, 0.66, 0.70) * shade;
-            float belly = smoothstep(0.036, 0.012, length(lr - vec2(0.0, -0.020)));
-            bunnyCol = mix(bunnyCol, vec3(0.90, 0.79, 0.81), belly * 0.45);
-            // Soft firework ambient reflection on top of Bunny's head
-            bunnyCol += fwRimCol * smoothstep(-0.01, 0.06, lr.y);
-            // Lv.2+ Cozy butter-cream scarf
+            bunnyCol = mix(bunnyCol, vec3(0.90, 0.79, 0.81), smoothstep(0.034, 0.012, length(lr - vec2(0.0, -0.018))) * 0.45);
+            bunnyCol += fwRim * smoothstep(-0.01, 0.05, lr.y);
             if (uLevel >= 1.0) {
-                float scarfBand = smoothstep(0.014, 0.007, abs(lr.y + 0.036)) * smoothstep(0.058, 0.045, abs(lr.x));
-                float scarfTail = smoothstep(0.010, 0.004, abs(lr.x + 0.020)) * step(lr.y, -0.032) * step(-0.062, lr.y);
-                bunnyCol = mix(bunnyCol, vec3(0.88, 0.76, 0.62), max(scarfBand, scarfTail) * 0.88);
+                float scarf = smoothstep(0.013, 0.006, abs(lr.y + 0.033)) * smoothstep(0.054, 0.042, abs(lr.x));
+                bunnyCol = mix(bunnyCol, vec3(0.88, 0.76, 0.62), scarf * 0.88);
             }
-            bunnyCol = drawFace(bunnyCol, lr, happyLevel, uBunny.w, vec3(0.88, 0.50, 0.58));
+            bunnyCol = drawFace(bunnyCol, lr, uJoy, uBunny.w, vec3(0.88, 0.50, 0.58));
             col = mix(col, bunnyCol, bunnyMask);
         }
 
-        // Lv.4+ Cute sakura ribbon bow on Bunny's ear
         if (uLevel >= 3.0) {
-            vec2 bw = lr - vec2(0.026, 0.058);
-            float bowL = sdEllipse(bw, vec2(-0.013, 0.0), vec2(0.014, 0.009));
-            float bowR = sdEllipse(bw, vec2( 0.013, 0.0), vec2(0.014, 0.009));
-            float bowC = sdCircle(bw, vec2(0.0), 0.006);
-            float dBow = min(bowC, min(bowL, bowR));
+            vec2 bw = lr - vec2(0.024, 0.054);
+            float dBow = min(sdEllipse(bw, vec2(-0.012, 0.0), vec2(0.013, 0.008)), sdEllipse(bw, vec2(0.012, 0.0), vec2(0.013, 0.008)));
             col = mix(col, vec3(0.88, 0.54, 0.64), smoothstep(0.004, -0.002, dBow));
         }
 
-        float contactSeam = exp(-abs(dBear - dBunny) * 28.0) * exp(-max(dBear, dBunny) * 22.0);
-        col = mix(col, vec3(0.88, 0.68, 0.58), clamp(contactSeam * uFriction * 0.75, 0.0, 0.65));
-
         float edge = length((vUv - 0.5) * vec2(1.25, 1.15));
-        col *= 1.0 - smoothstep(0.65, 1.35, edge) * 0.20;
+        col *= 1.0 - smoothstep(0.68, 1.35, edge) * 0.18;
 
         fragColor = vec4(clamp(col, 0.0, 0.88), 1.0);
     }`;
 
-    // --- Pass 3: Soft Pastel Collectible Particles ---
+    // --- Soft Particles (Water Drops, Leaves, Stars, Hearts) ---
     const PARTICLE_VS = `#version 300 es
     precision highp float;
-
     layout(location = 0) in vec2 aPos;
     layout(location = 1) in float aLife;
     layout(location = 2) in float aSize;
-    layout(location = 3) in float aKind;
-
+    layout(location = 3) in float aKind; // 0=water drop, 1=star, 2=heart
     uniform float uDpr;
     out float vLife;
     out float vKind;
-
     void main() {
         gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0);
-        float pop = smoothstep(0.0, 0.20, 1.0 - aLife) * smoothstep(0.0, 0.30, aLife);
-        gl_PointSize = aSize * uDpr * (0.45 + 0.55 * pop);
+        gl_PointSize = aSize * uDpr * clamp(0.4 + aLife * 0.7, 0.3, 1.0);
         vLife = aLife;
         vKind = aKind;
     }`;
 
     const PARTICLE_FS = `#version 300 es
     precision highp float;
-
     in float vLife;
     in float vKind;
     out vec4 fragColor;
@@ -704,88 +594,62 @@
     float sdHeart(vec2 p) {
         p.x = abs(p.x);
         p.y = -p.y + 0.22;
-        if (p.y + p.x > 1.0) {
-            return sqrt(dot(p - vec2(0.25, 0.75), p - vec2(0.25, 0.75))) - sqrt(2.0) / 4.0;
-        }
-        return sqrt(min(
-            dot(p - vec2(0.0, 1.0), p - vec2(0.0, 1.0)),
-            dot(p - 0.5 * max(p.x + p.y, 0.0), p - 0.5 * max(p.x + p.y, 0.0))
-        )) * sign(p.x - p.y);
+        if (p.y + p.x > 1.0) return sqrt(dot(p - vec2(0.25, 0.75), p - vec2(0.25, 0.75))) - sqrt(2.0) / 4.0;
+        return sqrt(min(dot(p - vec2(0.0, 1.0), p - vec2(0.0, 1.0)),
+            dot(p - 0.5 * max(p.x + p.y, 0.0), p - 0.5 * max(p.x + p.y, 0.0)))) * sign(p.x - p.y);
     }
 
     void main() {
         vec2 uv = (gl_PointCoord - 0.5) * 2.2;
-        float fade = smoothstep(0.0, 0.24, vLife) * smoothstep(1.0, 0.80, vLife);
-
-        if (vKind > 3.5) {
-            float ang = atan(uv.y, uv.x);
-            float rad = length(uv);
-            float mask = smoothstep(0.82, 0.62, rad - 0.20 * cos(ang * 5.0));
+        float fade = smoothstep(0.0, 0.25, vLife) * smoothstep(1.0, 0.82, vLife);
+        if (vKind > 1.5) {
+            float mask = smoothstep(0.14, -0.08, sdHeart(uv * 0.95));
             if (mask < 0.01) discard;
-            vec3 col = mix(vec3(0.86, 0.70, 0.76), vec3(0.88, 0.80, 0.62), smoothstep(0.32, 0.14, rad));
-            fragColor = vec4(col, mask * fade * 0.64);
-        } else if (vKind > 2.5) {
-            float rad = length(uv);
-            float puff = smoothstep(0.95, 0.25, rad);
-            if (puff < 0.01) discard;
-            fragColor = vec4(0.84, 0.74, 0.72, puff * fade * 0.36);
-        } else if (vKind > 1.5) {
-            float d = sdHeart(uv * 0.95);
-            float mask = smoothstep(0.14, -0.08, d);
-            if (mask < 0.01) discard;
-            fragColor = vec4(0.85, 0.57, 0.63, mask * fade * 0.64);
+            fragColor = vec4(0.88, 0.58, 0.64, mask * fade * 0.72);
         } else if (vKind > 0.5) {
-            vec2 q = vec2(uv.x * 1.45, uv.y * 0.95);
-            float mask = smoothstep(0.82, 0.55, length(q));
-            if (mask < 0.01) discard;
-            fragColor = vec4(0.88, 0.68, 0.72, mask * fade * 0.55);
-        } else {
             vec2 a = abs(uv);
-            float mask = smoothstep(0.95, 0.52, pow(a.x, 0.65) + pow(a.y, 0.65));
+            float mask = smoothstep(0.95, 0.50, pow(a.x, 0.65) + pow(a.y, 0.65));
             if (mask < 0.01) discard;
-            fragColor = vec4(0.88, 0.78, 0.62, mask * fade * 0.60);
+            fragColor = vec4(0.90, 0.80, 0.60, mask * fade * 0.70);
+        } else {
+            // Soft sky-blue water droplet
+            float r = length(vec2(uv.x * 1.25, uv.y));
+            float mask = smoothstep(0.85, 0.40, r);
+            if (mask < 0.01) discard;
+            fragColor = vec4(0.62, 0.82, 0.94, mask * fade * 0.68);
         }
     }`;
 
-    // --- Pass 4: Soft Eye-Friendly Pastel Fireworks Shader ---
+    // --- Fireworks & Drones Shaders ---
     const FW_VS = `#version 300 es
     precision highp float;
-
     layout(location = 0) in vec2 aPos;
     layout(location = 1) in vec3 aColor;
     layout(location = 2) in float aLife;
     layout(location = 3) in float aSize;
-
     uniform float uDpr;
     uniform float uTime;
-
     out vec3 vColor;
     out float vLife;
     out float vTwinkle;
-
     void main() {
         gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0);
         gl_PointSize = aSize * uDpr * clamp(0.35 + aLife * 0.85, 0.25, 1.15);
         vColor = aColor;
         vLife = aLife;
-        // Gentle starlight shimmer as firework fades
         vTwinkle = 0.78 + 0.22 * sin(uTime * 14.0 + float(gl_VertexID) * 2.3);
     }`;
 
     const FW_FS = `#version 300 es
     precision highp float;
-
     in vec3 vColor;
     in float vLife;
     in float vTwinkle;
     out vec4 fragColor;
-
     void main() {
         vec2 d = gl_PointCoord - 0.5;
         float r2 = dot(d, d);
         if (r2 > 0.25) discard;
-
-        // Silky soft circular glow (capped brightness, zero harsh glare)
         float core = exp(-r2 * 18.0);
         float halo = exp(-r2 * 5.2) * 0.45;
         float alpha = (core + halo) * smoothstep(0.0, 0.35, vLife) * vTwinkle * 0.78;
@@ -793,20 +657,16 @@
         fragColor = vec4(col, clamp(alpha, 0.0, 0.85));
     }`;
 
-    // --- Pass 5: Crisp Soft-LED Drone Shader (clearly visible without harsh glare) ---
     const DRONE_FS = `#version 300 es
     precision highp float;
-
     in vec3 vColor;
     in float vLife;
     in float vTwinkle;
     out vec4 fragColor;
-
     void main() {
         vec2 d = gl_PointCoord - 0.5;
         float r = length(d);
         if (r > 0.5) discard;
-
         float ledCore = smoothstep(0.22, 0.08, r);
         float ledHalo = exp(-dot(d, d) * 9.5) * 0.65;
         float alpha = clamp((ledCore * 0.95 + ledHalo) * vLife * vTwinkle, 0.0, 0.95);
@@ -814,120 +674,58 @@
         fragColor = vec4(col, alpha);
     }`;
 
-    const simProg = createProgram(QUAD_VS, SIM_FS);
     const renderProg = createProgram(QUAD_VS, RENDER_FS);
     const particleProg = createProgram(PARTICLE_VS, PARTICLE_FS);
     const fwProg = createProgram(FW_VS, FW_FS);
     const droneProg = createProgram(FW_VS, DRONE_FS);
 
-    const simLoc = {
-        uPrev: gl.getUniformLocation(simProg, "uPrev"),
-        uTexel: gl.getUniformLocation(simProg, "uTexel"),
-        uDt: gl.getUniformLocation(simProg, "uDt"),
-        uAspect: gl.getUniformLocation(simProg, "uAspect"),
-        uRubPos: gl.getUniformLocation(simProg, "uRubPos"),
-        uRubHeat: gl.getUniformLocation(simProg, "uRubHeat"),
-        uBurstPos: gl.getUniformLocation(simProg, "uBurstPos")
-    };
-
     const renderLoc = {
-        uWarmth: gl.getUniformLocation(renderProg, "uWarmth"),
         uRes: gl.getUniformLocation(renderProg, "uRes"),
         uTime: gl.getUniformLocation(renderProg, "uTime"),
-        uFriction: gl.getUniformLocation(renderProg, "uFriction"),
         uJoy: gl.getUniformLocation(renderProg, "uJoy"),
+        uLevel: gl.getUniformLocation(renderProg, "uLevel"),
         uBear: gl.getUniformLocation(renderProg, "uBear"),
         uBunny: gl.getUniformLocation(renderProg, "uBunny"),
-        uItems: gl.getUniformLocation(renderProg, "uItems"),
-        uPopRing: gl.getUniformLocation(renderProg, "uPopRing"),
+        uPlots: gl.getUniformLocation(renderProg, "uPlots"),
+        uWaterBoost: gl.getUniformLocation(renderProg, "uWaterBoost"),
         uFwGlowPos: gl.getUniformLocation(renderProg, "uFwGlowPos"),
-        uFwGlowCol: gl.getUniformLocation(renderProg, "uFwGlowCol"),
-        uLevel: gl.getUniformLocation(renderProg, "uLevel")
+        uFwGlowCol: gl.getUniformLocation(renderProg, "uFwGlowCol")
     };
 
     const particleLoc = { uDpr: gl.getUniformLocation(particleProg, "uDpr") };
-    const fwLoc = {
-        uDpr: gl.getUniformLocation(fwProg, "uDpr"),
-        uTime: gl.getUniformLocation(fwProg, "uTime")
-    };
-    const droneLoc = {
-        uDpr: gl.getUniformLocation(droneProg, "uDpr"),
-        uTime: gl.getUniformLocation(droneProg, "uTime")
-    };
-
-    let simW = 384;
-    let simH = 384;
-    let fbos = [null, null];
-    let pingIdx = 0;
-
-    function createTarget(w, h) {
-        const tex = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
-        const fbo = gl.createFramebuffer();
-        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-        gl.clearColor(0, 0, 0, 1);
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        return { fbo, tex };
-    }
-
-    function clearWarmth() {
-        for (let i = 0; i < 2; i++) {
-            if (!fbos[i]) continue;
-            gl.bindFramebuffer(gl.FRAMEBUFFER, fbos[i].fbo);
-            gl.clearColor(0, 0, 0, 1);
-            gl.clear(gl.COLOR_BUFFER_BIT);
-        }
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    }
+    const fwLoc = { uDpr: gl.getUniformLocation(fwProg, "uDpr"), uTime: gl.getUniformLocation(fwProg, "uTime") };
+    const droneLoc = { uDpr: gl.getUniformLocation(droneProg, "uDpr"), uTime: gl.getUniformLocation(droneProg, "uTime") };
 
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     function resize() {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
         canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
-        if (!fbos[0]) {
-            fbos[0] = createTarget(simW, simH);
-            fbos[1] = createTarget(simW, simH);
-        }
     }
     window.addEventListener("resize", resize);
     resize();
 
     const quadVao = gl.createVertexArray();
 
-    const bear = { x: 0.45, y: 0.32, px: 0.45, py: 0.32 };
-    const bunny = { x: 0.55, y: 0.32, px: 0.55, py: 0.32 };
+    // --- 6 Cozy Garden Plots (3 columns x 2 rows) ---
+    const PLOT_COORDS = [
+        [0.24, 0.42], [0.50, 0.42], [0.76, 0.42],
+        [0.24, 0.25], [0.50, 0.25], [0.76, 0.25]
+    ];
+    const plots = PLOT_COORDS.map(([x, y], idx) => ({
+        x, y,
+        type: (idx % 5) + 1,
+        growth: 0.25 + idx * 0.14,
+        water: 0.0
+    }));
+    const plotUniform = new Float32Array(24);
+    const waterUniform = new Float32Array(6);
 
-    // --- Frosted Collectibles ---
-    const MAX_ITEMS = 6;
-    const items = [];
-    const itemUniformData = new Float32Array(MAX_ITEMS * 4);
-    const TYPE_POOL = [2, 3, 4, 1, 5, 3, 2, 4, 1, 5];
-    let spawnSeq = 0;
+    const bear = { x: 0.42, y: 0.36, tx: 0.42, ty: 0.36 };
+    const bunny = { x: 0.58, y: 0.36, tx: 0.58, ty: 0.36 };
 
-    function spawnItem(index, stagger) {
-        const type = TYPE_POOL[(spawnSeq++ + Math.floor(Math.random() * 2)) % TYPE_POOL.length];
-        items[index] = {
-            x: 0.14 + Math.random() * 0.72,
-            y: stagger ? (0.45 + (index / MAX_ITEMS) * 0.65) : (1.04 + Math.random() * 0.22),
-            vy: -(0.11 + Math.random() * 0.06),
-            swayPhase: Math.random() * Math.PI * 2,
-            type,
-            melt: 1.0
-        };
-    }
-    for (let i = 0; i < MAX_ITEMS; i++) spawnItem(i, true);
-
-    // --- Pass 3 Particle Pool (Steam, Flowers, Stars, Petals, Hearts) ---
-    const MAX_P = 320;
+    // --- Pass 3 Particle Pool (Water Drops, Harvest Stars & Hearts) ---
+    const MAX_P = 260;
     const pPool = {
         x: new Float32Array(MAX_P),
         y: new Float32Array(MAX_P),
@@ -939,55 +737,42 @@
         cursor: 0,
         gpu: new Float32Array(MAX_P * 5)
     };
-
     const pVao = gl.createVertexArray();
     const pVbo = gl.createBuffer();
     gl.bindVertexArray(pVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, pVbo);
     gl.bufferData(gl.ARRAY_BUFFER, pPool.gpu.byteLength, gl.DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 20, 0);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 20, 8);
-    gl.enableVertexAttribArray(2);
-    gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 20, 12);
-    gl.enableVertexAttribArray(3);
-    gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 20, 16);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 20, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 20, 8);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 20, 12);
+    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 20, 16);
     gl.bindVertexArray(null);
 
-    function emitBouquet(x, y, count, spreadScale, preferredKind) {
+    function emitGardenParticles(x, y, count, kind) {
         const aspect = canvas.width / Math.max(1, canvas.height);
         for (let i = 0; i < count; i++) {
             const idx = pPool.cursor;
             pPool.cursor = (pPool.cursor + 1) % MAX_P;
-
-            const kind = (preferredKind !== undefined && Math.random() < 0.6)
-                ? preferredKind
-                : Math.floor(Math.random() * 5);
-
-            const angle = Math.random() * Math.PI * 2;
-            const spd = (0.025 + Math.random() * 0.07) * spreadScale;
-
-            pPool.x[idx] = x + (Math.random() - 0.5) * 0.03;
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 0.03 + Math.random() * 0.06;
+            pPool.x[idx] = x + (Math.random() - 0.5) * 0.05;
             pPool.y[idx] = y + (Math.random() - 0.5) * 0.03;
-            pPool.vx[idx] = Math.cos(angle) * spd / aspect;
-            pPool.vy[idx] = Math.sin(angle) * spd * 0.65 + 0.045;
-            pPool.life[idx] = 0.90 + Math.random() * 0.15;
-            pPool.size[idx] = 10 + Math.random() * 10;
+            pPool.vx[idx] = (Math.cos(ang) * spd) / aspect;
+            pPool.vy[idx] = kind === 0 ? -(0.04 + Math.random() * 0.04) : (0.05 + Math.random() * 0.06);
+            pPool.life[idx] = 0.9;
+            pPool.size[idx] = kind === 0 ? (7 + Math.random() * 4) : (10 + Math.random() * 8);
             pPool.kind[idx] = kind;
         }
     }
 
     function updateParticles(dt) {
         let n = 0;
-        const simDt = dt * Math.max(0.35, game.speed);
         for (let i = 0; i < MAX_P; i++) {
             if (pPool.life[i] <= 0) continue;
-            pPool.life[i] -= simDt * 0.45;
+            pPool.life[i] -= dt * 0.85;
             if (pPool.life[i] <= 0) continue;
-            pPool.vx[i] *= Math.pow(0.45, simDt);
-            pPool.x[i] += (pPool.vx[i] + Math.sin(game.animTime * 2.2 + i) * 0.014) * simDt;
-            pPool.y[i] += pPool.vy[i] * simDt;
+            pPool.x[i] += pPool.vx[i] * dt;
+            pPool.y[i] += pPool.vy[i] * dt;
             const b = n * 5;
             pPool.gpu[b] = pPool.x[i];
             pPool.gpu[b + 1] = pPool.y[i];
@@ -999,82 +784,55 @@
         return n;
     }
 
-    // --- Pass 4: Pastel Fireworks System (Rockets + Chrysanthemum / Dual-Ring / Willow / Heart) ---
+    // --- Fireworks System (Pastel + Detective Conan!) ---
     const FW_PALETTES = [
-        [[0.90, 0.64, 0.68], [0.92, 0.80, 0.64]], // Sakura Rose & Champagne Gold
-        [[0.78, 0.74, 0.90], [0.90, 0.70, 0.66]], // Lavender Mist & Warm Peach
-        [[0.92, 0.78, 0.58], [0.88, 0.60, 0.64]], // Butter Gold & Dusty Rose
-        [[0.70, 0.84, 0.82], [0.90, 0.74, 0.78]], // Soft Mint & Blush Pink
-        [[0.92, 0.68, 0.58], [0.82, 0.76, 0.90]]  // Coral Apricot & Soft Lilac
+        [[0.90, 0.64, 0.68], [0.92, 0.80, 0.64]],
+        [[0.78, 0.74, 0.90], [0.90, 0.70, 0.66]],
+        [[0.92, 0.78, 0.58], [0.88, 0.60, 0.64]],
+        [[0.70, 0.84, 0.82], [0.90, 0.74, 0.78]]
     ];
-
     const MAX_FW = 3200;
     const fw = {
-        x: new Float32Array(MAX_FW),
-        y: new Float32Array(MAX_FW),
-        vx: new Float32Array(MAX_FW),
-        vy: new Float32Array(MAX_FW),
-        r: new Float32Array(MAX_FW),
-        g: new Float32Array(MAX_FW),
-        b: new Float32Array(MAX_FW),
-        life: new Float32Array(MAX_FW),
-        decay: new Float32Array(MAX_FW),
-        size: new Float32Array(MAX_FW),
-        isTrail: new Uint8Array(MAX_FW),
-        canSplit: new Uint8Array(MAX_FW),
-        cursor: 0,
-        gpu: new Float32Array(MAX_FW * 7) // x, y, r, g, b, life, size
+        x: new Float32Array(MAX_FW), y: new Float32Array(MAX_FW),
+        vx: new Float32Array(MAX_FW), vy: new Float32Array(MAX_FW),
+        r: new Float32Array(MAX_FW), g: new Float32Array(MAX_FW), b: new Float32Array(MAX_FW),
+        life: new Float32Array(MAX_FW), decay: new Float32Array(MAX_FW),
+        size: new Float32Array(MAX_FW), isTrail: new Uint8Array(MAX_FW),
+        canSplit: new Uint8Array(MAX_FW), cursor: 0,
+        gpu: new Float32Array(MAX_FW * 7)
     };
-
     const rockets = [];
-
+    const fwStride = 28;
     const fwVao = gl.createVertexArray();
     const fwVbo = gl.createBuffer();
     gl.bindVertexArray(fwVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, fwVbo);
     gl.bufferData(gl.ARRAY_BUFFER, fw.gpu.byteLength, gl.DYNAMIC_DRAW);
-    const fwStride = 7 * 4;
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, fwStride, 0);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, fwStride, 8);
-    gl.enableVertexAttribArray(2);
-    gl.vertexAttribPointer(2, 1, gl.FLOAT, false, fwStride, 20);
-    gl.enableVertexAttribArray(3);
-    gl.vertexAttribPointer(3, 1, gl.FLOAT, false, fwStride, 24);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, fwStride, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, fwStride, 8);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, fwStride, 20);
+    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, fwStride, 24);
     gl.bindVertexArray(null);
 
     function addFwSpark(x, y, vx, vy, col, life, decay, size, isTrail, canSplit) {
         const idx = fw.cursor;
         fw.cursor = (fw.cursor + 1) % MAX_FW;
-        fw.x[idx] = x;
-        fw.y[idx] = y;
-        fw.vx[idx] = vx;
-        fw.vy[idx] = vy;
-        fw.r[idx] = col[0];
-        fw.g[idx] = col[1];
-        fw.b[idx] = col[2];
-        fw.life[idx] = life;
-        fw.decay[idx] = decay;
-        fw.size[idx] = size;
-        fw.isTrail[idx] = isTrail ? 1 : 0;
+        fw.x[idx] = x; fw.y[idx] = y;
+        fw.vx[idx] = vx; fw.vy[idx] = vy;
+        fw.r[idx] = col[0]; fw.g[idx] = col[1]; fw.b[idx] = col[2];
+        fw.life[idx] = life; fw.decay[idx] = decay;
+        fw.size[idx] = size; fw.isTrail[idx] = isTrail ? 1 : 0;
         fw.canSplit[idx] = canSplit ? 1 : 0;
     }
 
     function launchFirework(targetX, targetY, pattern) {
         const pal = FW_PALETTES[Math.floor(Math.random() * FW_PALETTES.length)];
         const tx = targetX !== undefined ? targetX : (0.18 + Math.random() * 0.64);
-        const ty = targetY !== undefined ? targetY : (0.56 + Math.random() * 0.28);
+        const ty = targetY !== undefined ? targetY : (0.64 + Math.random() * 0.22);
         rockets.push({
-            x: tx + (Math.random() - 0.5) * 0.08,
-            y: 0.02,
-            tx,
-            ty,
-            progress: 0,
-            duration: 0.58 + Math.random() * 0.22,
-            startX: tx + (Math.random() - 0.5) * 0.08,
-            pal,
-            pattern: pattern !== undefined ? pattern : Math.floor(Math.random() * 4) // 0=chrysanthemum, 1=dual-ring, 2=willow, 3=heart
+            x: tx, y: 0.45, startX: tx, tx, ty,
+            progress: 0, duration: 0.55 + Math.random() * 0.18,
+            pal, pattern: pattern !== undefined ? pattern : Math.floor(Math.random() * 4)
         });
     }
 
@@ -1083,72 +841,36 @@
         const mob = Math.min(1.0, Math.max(0.56, aspect * 1.15));
         audio.fireworkBloom();
 
-        // Trigger soft ambient sky & plushie reflection
         const glowCol = pattern >= 4 ? [0.64, 0.78, 0.94] : pal[0];
         game.fwGlowPos = [x, y, 0.95];
         game.fwGlowCol = [glowCol[0], glowCol[1], glowCol[2]];
 
         if (pattern === 4) {
-            // Detective Conan Iconic Glasses + Red Voice-Changer Bowtie!
-            const glassCol = [0.80, 0.90, 0.98];
-            const glintCol = [0.96, 0.96, 0.92];
-            const bowCol = [0.94, 0.36, 0.44];
-
+            // Conan Glasses + Red Bowtie
+            const glassCol = [0.80, 0.90, 0.98], glintCol = [0.96, 0.96, 0.92], bowCol = [0.94, 0.36, 0.44];
             for (const side of [-1, 1]) {
-                const cx = side * 0.165 * mob;
-                const cy = 0.08 * mob;
-                const pts = 34;
-                for (let i = 0; i < pts; i++) {
-                    const a = (i / pts) * Math.PI * 2;
-                    const rx = Math.cos(a) * 0.115 * mob;
-                    const ry = Math.sin(a) * 0.088 * mob;
-                    addFwSpark(x, y, (cx + rx) / aspect, cy + ry, glassCol, 1.0, 0.34, 12.0, false, false);
+                for (let i = 0; i < 34; i++) {
+                    const a = (i / 34) * Math.PI * 2;
+                    addFwSpark(x, y, ((side * 0.165 + Math.cos(a) * 0.115) * mob) / aspect, (0.08 + Math.sin(a) * 0.088) * mob, glassCol, 1.0, 0.34, 12.0, false, false);
                 }
             }
-            for (let i = 0; i < 8; i++) {
-                const t = (-0.045 + (i / 7) * 0.09) * mob;
-                addFwSpark(x, y, t / aspect, 0.095 * mob, glassCol, 1.0, 0.35, 11.0, false, false);
-            }
-            for (let i = 0; i < 10; i++) {
-                const t = i / 9;
-                addFwSpark(x, y, ((0.10 + t * 0.12) * mob) / aspect, (0.03 + t * 0.10) * mob, glintCol, 1.0, 0.38, 12.5, false, i === 5);
-            }
-            const bowSegs = [
-                [[0, -0.14], [-0.15, -0.06]],
-                [[-0.15, -0.06], [-0.15, -0.22]],
-                [[-0.15, -0.22], [0, -0.14]],
-                [[0, -0.14], [0.15, -0.06]],
-                [[0.15, -0.06], [0.15, -0.22]],
-                [[0.15, -0.22], [0, -0.14]]
-            ];
+            for (let i = 0; i < 8; i++) addFwSpark(x, y, ((-0.045 + (i / 7) * 0.09) * mob) / aspect, 0.095 * mob, glassCol, 1.0, 0.35, 11.0, false, false);
+            for (let i = 0; i < 10; i++) addFwSpark(x, y, ((0.10 + (i / 9) * 0.12) * mob) / aspect, (0.03 + (i / 9) * 0.10) * mob, glintCol, 1.0, 0.38, 12.5, false, i === 5);
+            const bowSegs = [[[0, -0.14], [-0.15, -0.06]], [[-0.15, -0.06], [-0.15, -0.22]], [[-0.15, -0.22], [0, -0.14]], [[0, -0.14], [0.15, -0.06]], [[0.15, -0.06], [0.15, -0.22]], [[0.15, -0.22], [0, -0.14]]];
             for (const [a, b] of bowSegs) {
                 for (let i = 0; i < 10; i++) {
                     const t = i / 9;
-                    const px = (a[0] + (b[0] - a[0]) * t) * mob;
-                    const py = (a[1] + (b[1] - a[1]) * t) * mob;
-                    addFwSpark(x, y, px / aspect, py, bowCol, 1.0, 0.33, 12.8, false, i === 5);
+                    addFwSpark(x, y, ((a[0] + (b[0] - a[0]) * t) * mob) / aspect, (a[1] + (b[1] - a[1]) * t) * mob, bowCol, 1.0, 0.33, 12.8, false, i === 5);
                 }
             }
-            for (let i = 0; i < 8; i++) {
-                const a = (i / 8) * Math.PI * 2;
-                addFwSpark(x, y, (Math.cos(a) * 0.025 * mob) / aspect, (-0.14 + Math.sin(a) * 0.025) * mob, glintCol, 1.0, 0.36, 11.5, false, false);
-            }
         } else if (pattern === 5) {
-            // Detective Conan Classic Keyhole Silhouette!
-            const keyGold = [0.94, 0.80, 0.54];
-            const keyBlue = [0.62, 0.78, 0.96];
-            const arcPts = 52;
-            for (let i = 0; i < arcPts; i++) {
-                const a = -Math.PI * 0.34 + (i / (arcPts - 1)) * (Math.PI * 1.68);
-                const px = Math.cos(a) * 0.145 * mob;
-                const py = (0.11 + Math.sin(a) * 0.145) * mob;
-                addFwSpark(x, y, px / aspect, py, keyGold, 1.0, 0.34, 12.8, false, i % 10 === 0);
+            // Conan Keyhole
+            const keyGold = [0.94, 0.80, 0.54], keyBlue = [0.62, 0.78, 0.96];
+            for (let i = 0; i < 52; i++) {
+                const a = -Math.PI * 0.34 + (i / 51) * (Math.PI * 1.68);
+                addFwSpark(x, y, (Math.cos(a) * 0.145 * mob) / aspect, (0.11 + Math.sin(a) * 0.145) * mob, keyGold, 1.0, 0.34, 12.8, false, i % 10 === 0);
             }
-            const skirt = [
-                [[-0.070, -0.015], [-0.145, -0.26]],
-                [[-0.145, -0.26], [0.145, -0.26]],
-                [[0.145, -0.26], [0.070, -0.015]]
-            ];
+            const skirt = [[[-0.070, -0.015], [-0.145, -0.26]], [[-0.145, -0.26], [0.145, -0.26]], [[0.145, -0.26], [0.070, -0.015]]];
             for (const [a, b] of skirt) {
                 for (let i = 0; i < 16; i++) {
                     const t = i / 15;
@@ -1160,12 +882,10 @@
                 addFwSpark(x, y, (Math.cos(a) * 0.07 * mob) / aspect, (0.11 + Math.sin(a) * 0.07) * mob, keyBlue, 0.95, 0.42, 10.0, false, false);
             }
         } else if (pattern === 6) {
-            // Conan's Soccer Ball Firework!
-            const ballWhite = [0.94, 0.93, 0.90];
-            const ballBlue = [0.58, 0.76, 0.96];
-            const outer = 64;
-            for (let i = 0; i < outer; i++) {
-                const a = (i / outer) * Math.PI * 2;
+            // Conan Soccer Ball
+            const ballWhite = [0.94, 0.93, 0.90], ballBlue = [0.58, 0.76, 0.96];
+            for (let i = 0; i < 64; i++) {
+                const a = (i / 64) * Math.PI * 2;
                 addFwSpark(x, y, (Math.cos(a) * 0.23 * mob) / aspect, Math.sin(a) * 0.23 * mob, ballWhite, 1.0, 0.35, 12.5, false, i % 12 === 0);
             }
             for (let side = 0; side < 5; side++) {
@@ -1173,60 +893,35 @@
                 const a2 = ((side + 1) / 5) * Math.PI * 2 + Math.PI * 0.1;
                 const p1x = Math.cos(a1) * 0.095 * mob, p1y = Math.sin(a1) * 0.095 * mob;
                 const p2x = Math.cos(a2) * 0.095 * mob, p2y = Math.sin(a2) * 0.095 * mob;
-                for (let j = 0; j < 7; j++) {
-                    const t = j / 6;
-                    addFwSpark(x, y, (p1x + (p2x - p1x) * t) / aspect, p1y + (p2y - p1y) * t, ballBlue, 1.0, 0.36, 11.8, false, false);
-                }
+                for (let j = 0; j < 7; j++) addFwSpark(x, y, (p1x + (p2x - p1x) * (j / 6)) / aspect, p1y + (p2y - p1y) * (j / 6), ballBlue, 1.0, 0.36, 11.8, false, false);
                 for (let j = 1; j <= 7; j++) {
                     const r = (0.095 + (j / 7) * 0.135) * mob;
                     addFwSpark(x, y, (Math.cos(a1) * r) / aspect, Math.sin(a1) * r, ballBlue, 1.0, 0.37, 11.0, false, false);
                 }
             }
         } else if (pattern === 3) {
-            // Giant romantic heart-shaped firework burst
-            const count = 96;
-            for (let i = 0; i < count; i++) {
-                const t = (i / count) * Math.PI * 2;
-                const hx = 16 * Math.pow(Math.sin(t), 3) * 0.024;
-                const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.024;
-                const jitter = 0.93 + Math.random() * 0.14;
-                addFwSpark(x, y, (hx * jitter) / aspect, hy * jitter, pal[0], 1.0, 0.38, 13.5, false, i % 8 === 0);
-            }
-            for (let i = 0; i < 42; i++) {
-                const t = (i / 42) * Math.PI * 2;
-                const hx = 16 * Math.pow(Math.sin(t), 3) * 0.013;
-                const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.013;
-                addFwSpark(x, y, hx / aspect, hy, pal[1], 0.96, 0.46, 10.5, false, false);
+            for (let i = 0; i < 90; i++) {
+                const t = (i / 90) * Math.PI * 2;
+                const hx = 16 * Math.pow(Math.sin(t), 3) * 0.022 * mob;
+                const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.022 * mob;
+                addFwSpark(x, y, hx / aspect, hy, pal[0], 1.0, 0.38, 13.0, false, i % 8 === 0);
             }
         } else if (pattern === 1) {
-            const outer = 92;
-            for (let i = 0; i < outer; i++) {
-                const ang = (i / outer) * Math.PI * 2 + (Math.random() - 0.5) * 0.05;
-                const spd = 0.44 + Math.random() * 0.08;
-                addFwSpark(x, y, (Math.cos(ang) * spd) / aspect, Math.sin(ang) * spd, pal[0], 1.0, 0.38, 13.5, false, i % 6 === 0);
+            for (let i = 0; i < 86; i++) {
+                const a = (i / 86) * Math.PI * 2;
+                const spd = (0.40 + Math.random() * 0.07) * mob;
+                addFwSpark(x, y, (Math.cos(a) * spd) / aspect, Math.sin(a) * spd, pal[0], 1.0, 0.38, 13.0, false, i % 6 === 0);
             }
-            const inner = 54;
-            for (let i = 0; i < inner; i++) {
-                const ang = (i / inner) * Math.PI * 2;
-                const spd = 0.25 + Math.random() * 0.05;
-                addFwSpark(x, y, (Math.cos(ang) * spd) / aspect, Math.sin(ang) * spd, pal[1], 1.0, 0.44, 11.2, false, false);
-            }
-        } else if (pattern === 2) {
-            // Sweeping golden-rose drooping willow with secondary stardust crackle
-            const count = 115;
-            for (let i = 0; i < count; i++) {
-                const ang = Math.random() * Math.PI * 2;
-                const spd = 0.16 + Math.random() * 0.38;
-                const col = i % 2 === 0 ? pal[1] : pal[0];
-                addFwSpark(x, y, (Math.cos(ang) * spd) / aspect, Math.sin(ang) * spd + 0.08, col, 1.0, 0.30, 12.2, false, i % 5 === 0);
+            for (let i = 0; i < 48; i++) {
+                const a = (i / 48) * Math.PI * 2;
+                const spd = (0.22 + Math.random() * 0.04) * mob;
+                addFwSpark(x, y, (Math.cos(a) * spd) / aspect, Math.sin(a) * spd, pal[1], 1.0, 0.44, 11.0, false, false);
             }
         } else {
-            const count = 120;
-            for (let i = 0; i < count; i++) {
-                const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.10;
-                const spd = 0.24 + Math.random() * 0.28;
-                const col = Math.random() < 0.65 ? pal[0] : pal[1];
-                addFwSpark(x, y, (Math.cos(ang) * spd) / aspect, Math.sin(ang) * spd, col, 1.0, 0.36, 13.0, false, i % 7 === 0);
+            for (let i = 0; i < 110; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const spd = (0.18 + Math.random() * 0.32) * mob;
+                addFwSpark(x, y, (Math.cos(a) * spd) / aspect, Math.sin(a) * spd + 0.04, i % 2 === 0 ? pal[0] : pal[1], 1.0, 0.34, 12.5, false, i % 6 === 0);
             }
         }
     }
@@ -1234,109 +929,73 @@
     function launchVolley(count) {
         for (let i = 0; i < count; i++) {
             setTimeout(() => {
-                const tx = 0.20 + (i / Math.max(1, count - 1 || 1)) * 0.60 + (Math.random() - 0.5) * 0.12;
-                const ty = 0.56 + Math.random() * 0.24;
-                launchFirework(Math.max(0.18, Math.min(0.82, tx)), ty);
-            }, i * 300);
+                const tx = 0.22 + (i / Math.max(1, count - 1 || 1)) * 0.56 + (Math.random() - 0.5) * 0.10;
+                launchFirework(Math.max(0.18, Math.min(0.82, tx)), 0.64 + Math.random() * 0.20);
+            }, i * 280);
         }
     }
 
     function launchConanShow() {
-        const patterns = [4, 5, 6]; // Glasses+Bowtie, Keyhole, Soccer Ball
-        const xs = [0.30, 0.52, 0.72];
-        const ys = [0.66, 0.74, 0.64];
-        for (let i = 0; i < 3; i++) {
-            setTimeout(() => {
-                launchFirework(xs[i], ys[i], patterns[i]);
-            }, i * 380);
-        }
+        const pats = [4, 5, 6];
+        const xs = [0.28, 0.52, 0.74];
+        const ys = [0.68, 0.76, 0.66];
+        for (let i = 0; i < 3; i++) setTimeout(() => launchFirework(xs[i], ys[i], pats[i]), i * 380);
         showNote("真相只有一個！老公最愛美林了 ♥");
     }
 
-    btnFirework.addEventListener("click", () => {
-        launchVolley(3);
-    });
-
-    btnConan.addEventListener("click", () => {
-        launchConanShow();
-    });
+    btnFirework.addEventListener("click", () => launchVolley(3));
+    btnConan.addEventListener("click", () => launchConanShow());
 
     function updateFireworks(dt) {
-        const fwDt = dt * Math.max(0.55, Math.min(1.3, game.speed + 0.25));
-
-        // Update rising rockets
+        const fwDt = dt * 0.9;
         for (let i = rockets.length - 1; i >= 0; i--) {
             const rk = rockets[i];
             rk.progress += fwDt / rk.duration;
             const ease = 1.0 - Math.pow(1.0 - Math.min(1.0, rk.progress), 2.2);
             rk.x = rk.startX + (rk.tx - rk.startX) * ease;
-            rk.y = 0.02 + (rk.ty - 0.02) * ease;
-
-            // Leave soft glowing rocket tail
-            addFwSpark(rk.x, rk.y, (Math.random() - 0.5) * 0.015, -0.025, rk.pal[1], 0.65, 1.5, 8.8, true);
-
+            rk.y = 0.45 + (rk.ty - 0.45) * ease;
+            addFwSpark(rk.x, rk.y, (Math.random() - 0.5) * 0.012, -0.02, rk.pal[1], 0.60, 1.6, 8.2, true, false);
             if (rk.progress >= 1.0) {
                 burstFirework(rk.tx, rk.ty, rk.pal, rk.pattern);
                 rockets.splice(i, 1);
             }
         }
-
-        // Update burst sparks & silky drooping trails
         let alive = 0;
         const out = fw.gpu;
+        const aspect = canvas.width / Math.max(1, canvas.height);
         for (let i = 0; i < MAX_FW; i++) {
             if (fw.life[i] <= 0) continue;
             fw.life[i] -= fw.decay[i] * fwDt;
             if (fw.life[i] <= 0) continue;
-
             if (!fw.isTrail[i]) {
-                // Smooth air drag + graceful willow gravity droop
                 fw.vx[i] *= Math.pow(0.38, fwDt);
-                fw.vy[i] = fw.vy[i] * Math.pow(0.42, fwDt) - 0.135 * fwDt;
+                fw.vy[i] = fw.vy[i] * Math.pow(0.42, fwDt) - 0.12 * fwDt;
                 fw.x[i] += fw.vx[i] * fwDt;
                 fw.y[i] += fw.vy[i] * fwDt;
-
-                // Secondary stardust sub-burst near end of spark arc!
                 if (fw.canSplit[i] && fw.life[i] < 0.34) {
                     fw.canSplit[i] = 0;
-                    const aspect = canvas.width / Math.max(1, canvas.height);
                     for (let s = 0; s < 5; s++) {
                         const a = (s / 5) * Math.PI * 2 + Math.random() * 0.6;
                         const sp = 0.05 + Math.random() * 0.05;
-                        addFwSpark(
-                            fw.x[i], fw.y[i],
-                            (Math.cos(a) * sp) / aspect, Math.sin(a) * sp,
-                            [0.95, 0.88, 0.76], 0.52, 1.25, 6.2, false, false
-                        );
+                        addFwSpark(fw.x[i], fw.y[i], (Math.cos(a) * sp) / aspect, Math.sin(a) * sp, [0.95, 0.88, 0.76], 0.52, 1.25, 6.2, false, false);
                     }
                 }
-
-                // Lush silky trailing arcs behind each spark
-                if (fw.life[i] > 0.18 && Math.random() < 0.58) {
-                    addFwSpark(
-                        fw.x[i], fw.y[i], 0, 0,
-                        [fw.r[i], fw.g[i], fw.b[i]],
-                        fw.life[i] * 0.58, 1.55, fw.size[i] * 0.62, true, false
-                    );
+                if (fw.life[i] > 0.18 && Math.random() < 0.52) {
+                    addFwSpark(fw.x[i], fw.y[i], 0, 0, [fw.r[i], fw.g[i], fw.b[i]], fw.life[i] * 0.55, 1.6, fw.size[i] * 0.6, true, false);
                 }
             } else {
                 fw.y[i] -= 0.015 * fwDt;
             }
-
-            const base = alive * 7;
-            out[base] = fw.x[i];
-            out[base + 1] = fw.y[i];
-            out[base + 2] = fw.r[i];
-            out[base + 3] = fw.g[i];
-            out[base + 4] = fw.b[i];
-            out[base + 5] = fw.life[i];
-            out[base + 6] = fw.size[i];
+            const b = alive * 7;
+            out[b] = fw.x[i]; out[b + 1] = fw.y[i];
+            out[b + 2] = fw.r[i]; out[b + 3] = fw.g[i]; out[b + 4] = fw.b[i];
+            out[b + 5] = fw.life[i]; out[b + 6] = fw.size[i];
             alive++;
         }
         return alive;
     }
 
-    // --- Pass 5: 3D Pastel Drone Light Show (Featuring 美林!) ---
+    // --- 320-Drone 3D Light Show ("美林", "1/1 ♥ 美林", "我愛美林", 雙心, 鑽戒, 櫻花) ---
     const DRONE_COUNT = 320;
     const droneGpu = new Float32Array(DRONE_COUNT * 7);
     const droneVao = gl.createVertexArray();
@@ -1344,102 +1003,46 @@
     gl.bindVertexArray(droneVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, droneVbo);
     gl.bufferData(gl.ARRAY_BUFFER, droneGpu.byteLength, gl.DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, fwStride, 0);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, fwStride, 8);
-    gl.enableVertexAttribArray(2);
-    gl.vertexAttribPointer(2, 1, gl.FLOAT, false, fwStride, 20);
-    gl.enableVertexAttribArray(3);
-    gl.vertexAttribPointer(3, 1, gl.FLOAT, false, fwStride, 24);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, fwStride, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, fwStride, 8);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, fwStride, 20);
+    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, fwStride, 24);
     gl.bindVertexArray(null);
 
-    function samplePolylines(strokes, totalPts, col) {
-        let totalLen = 0;
-        const segs = [];
-        for (const poly of strokes) {
-            for (let i = 0; i < poly.length - 1; i++) {
-                const a = poly[i], b = poly[i + 1];
-                const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-                segs.push({ a, b, len });
-                totalLen += len;
-            }
-        }
-        const pts = [];
-        for (let i = 0; i < totalPts; i++) {
-            let d = (i / Math.max(1, totalPts - 1)) * totalLen;
-            let chosen = segs[segs.length - 1];
-            for (const s of segs) {
-                if (d <= s.len) { chosen = s; break; }
-                d -= s.len;
-            }
-            const t = chosen.len > 1e-5 ? Math.max(0, Math.min(1, d / chosen.len)) : 0;
-            pts.push({
-                x: chosen.a[0] + (chosen.b[0] - chosen.a[0]) * t,
-                y: chosen.a[1] + (chosen.b[1] - chosen.a[1]) * t,
-                z: 0,
-                r: col[0], g: col[1], b: col[2]
-            });
-        }
-        return pts;
-    }
-
-    // Sample crisp Chinese text ("美林", "我愛美林") via offscreen 2D canvas
     function sampleTextPoints(text, count, colA, colB, widthScale) {
-        const cw = 360;
-        const ch = 120;
+        const cw = 360, ch = 120;
         const off = document.createElement("canvas");
-        off.width = cw;
-        off.height = ch;
+        off.width = cw; off.height = ch;
         const ctx = off.getContext("2d");
-        ctx.clearRect(0, 0, cw, ch);
         ctx.fillStyle = "#ffffff";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
         const fontSize = text.length <= 2 ? 86 : 64;
         ctx.font = `700 ${fontSize}px "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif`;
         ctx.fillText(text, cw / 2, ch / 2 + 4);
 
         const img = ctx.getImageData(0, 0, cw, ch).data;
         const raw = [];
-        const step = 3;
         let minX = cw, maxX = 0, minY = ch, maxY = 0;
-
-        for (let y = 0; y < ch; y += step) {
-            for (let x = 0; x < cw; x += step) {
+        for (let y = 0; y < ch; y += 3) {
+            for (let x = 0; x < cw; x += 3) {
                 if (img[(y * cw + x) * 4 + 3] > 125) {
                     raw.push([x, y]);
-                    if (x < minX) minX = x;
-                    if (x > maxX) maxX = x;
-                    if (y < minY) minY = y;
-                    if (y > maxY) maxY = y;
+                    if (x < minX) minX = x; if (x > maxX) maxX = x;
+                    if (y < minY) minY = y; if (y > maxY) maxY = y;
                 }
             }
         }
-
         const pts = [];
-        if (raw.length === 0) {
-            for (let i = 0; i < count; i++) {
-                pts.push({ x: 0, y: 0, z: 0, r: colA[0], g: colA[1], b: colA[2] });
-            }
-            return pts;
-        }
-
-        const spanX = Math.max(1, maxX - minX);
-        const spanY = Math.max(1, maxY - minY);
-        const midX = (minX + maxX) * 0.5;
-        const midY = (minY + maxY) * 0.5;
+        const spanX = Math.max(1, maxX - minX), spanY = Math.max(1, maxY - minY);
+        const midX = (minX + maxX) * 0.5, midY = (minY + maxY) * 0.5;
         const norm = Math.max(spanX / widthScale, spanY / 0.85);
-
         for (let i = 0; i < count; i++) {
-            const p = raw[Math.floor((i * raw.length) / count)];
+            const p = raw.length ? raw[Math.floor((i * raw.length) / count)] : [cw / 2, ch / 2];
             const nx = (p[0] - midX) / norm;
             const ny = -(p[1] - midY) / norm;
             const tCol = Math.max(0, Math.min(1, (p[0] - minX) / spanX));
             pts.push({
-                x: nx,
-                y: ny,
-                z: Math.sin(nx * 2.2) * 0.06,
+                x: nx, y: ny, z: Math.sin(nx * 2.2) * 0.06,
                 r: colA[0] + (colB[0] - colA[0]) * tCol,
                 g: colA[1] + (colB[1] - colA[1]) * tCol,
                 b: colA[2] + (colB[2] - colA[2]) * tCol
@@ -1449,12 +1052,7 @@
     }
 
     function buildDroneFormations() {
-        const cream = [0.95, 0.88, 0.80];
-        const rose = [0.94, 0.62, 0.70];
-        const gold = [0.94, 0.80, 0.58];
-        const lilac = [0.82, 0.78, 0.94];
-
-        // 0: "美林" framed by a soft pastel heart halo!
+        const cream = [0.95, 0.88, 0.80], rose = [0.94, 0.62, 0.70], gold = [0.94, 0.80, 0.58];
         const f0 = sampleTextPoints("美林", 230, rose, gold, 1.35);
         for (let i = 0; i < DRONE_COUNT - 230; i++) {
             const t = (i / (DRONE_COUNT - 230)) * Math.PI * 2;
@@ -1462,86 +1060,41 @@
             const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.052;
             f0.push({ x: hx, y: hy + 0.06, z: -0.10, r: cream[0], g: cream[1], b: cream[2] });
         }
-
-        // 1: "我愛美林"
-        const f1 = sampleTextPoints("我愛美林", DRONE_COUNT, cream, rose, 2.05);
-
-        // 2: 3D Double Heart
-        const f2 = [];
-        for (let i = 0; i < 200; i++) {
-            const t = (i / 200) * Math.PI * 2;
-            const hx = 16 * Math.pow(Math.sin(t), 3) * 0.048;
-            const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.048;
-            f2.push({ x: hx, y: hy + 0.04, z: Math.sin(t * 3) * 0.14, r: rose[0], g: rose[1], b: rose[2] });
+        const fAnniv = sampleTextPoints("1/1 ♥ 美林", DRONE_COUNT, gold, rose, 2.25);
+        const fLove = sampleTextPoints("我愛美林", DRONE_COUNT, cream, rose, 2.05);
+        const fHeart = [];
+        for (let i = 0; i < DRONE_COUNT; i++) {
+            const outer = i < 200;
+            const n = outer ? 200 : DRONE_COUNT - 200;
+            const t = ((outer ? i : i - 200) / n) * Math.PI * 2;
+            const s = outer ? 0.048 : 0.026;
+            const c = outer ? rose : gold;
+            fHeart.push({
+                x: 16 * Math.pow(Math.sin(t), 3) * s,
+                y: (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * s + 0.04,
+                z: Math.sin(t * 2) * 0.12, r: c[0], g: c[1], b: c[2]
+            });
         }
-        for (let i = 0; i < DRONE_COUNT - 200; i++) {
-            const t = (i / (DRONE_COUNT - 200)) * Math.PI * 2;
-            const hx = 16 * Math.pow(Math.sin(t), 3) * 0.026;
-            const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.026;
-            f2.push({ x: hx, y: hy + 0.04, z: -Math.cos(t * 2) * 0.12, r: gold[0], g: gold[1], b: gold[2] });
-        }
-
-        // 3: Sparkling Diamond Ring
-        const f3 = [];
-        for (let i = 0; i < 200; i++) {
-            const a = (i / 200) * Math.PI * 2;
-            f3.push({ x: Math.cos(a) * 0.44, y: -0.14 + Math.sin(a) * 0.36, z: Math.sin(a) * 0.20, r: gold[0], g: gold[1], b: gold[2] });
-        }
-        f3.push(...samplePolylines([
-            [[-0.24, 0.36], [-0.13, 0.54], [0.13, 0.54], [0.24, 0.36], [0.0, 0.16], [-0.24, 0.36]],
-            [[-0.24, 0.36], [0.24, 0.36]],
-            [[-0.13, 0.54], [0.0, 0.16], [0.13, 0.54]]
-        ], DRONE_COUNT - 200, lilac));
-
-        // 4: Blooming 5-Petal Sakura
-        const f4 = [];
-        for (let i = 0; i < 245; i++) {
-            const a = (i / 245) * Math.PI * 2;
-            const r = 0.44 + 0.25 * Math.cos(a * 5.0);
-            f4.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, z: Math.sin(a * 5.0) * 0.10, r: rose[0], g: rose[1], b: rose[2] });
-        }
-        for (let i = 0; i < DRONE_COUNT - 245; i++) {
-            const a = (i / (DRONE_COUNT - 245)) * Math.PI * 2;
-            f4.push({ x: Math.cos(a) * 0.15, y: Math.sin(a) * 0.15, z: 0.06, r: gold[0], g: gold[1], b: gold[2] });
-        }
-
-        // 5: "1/1 ♥ 美林" Wedding Anniversary Formation
-        const f5 = sampleTextPoints("1/1 ♥ 美林", DRONE_COUNT, gold, rose, 2.25);
-
-        return isAnniversary ? [f5, f0, f1, f3, f2, f4] : [f0, f5, f1, f2, f3, f4];
+        return isAnniversary ? [fAnniv, f0, fLove, fHeart] : [f0, fAnniv, fLove, fHeart];
     }
 
     const DRONE_FORMATIONS = buildDroneFormations();
-    const DRONE_NAMES = isAnniversary
-        ? ["1/1美林", "美林", "我愛美林", "鑽戒", "雙心", "櫻花"]
-        : ["美林", "1/1美林", "我愛美林", "雙心", "鑽戒", "櫻花"];
+    const DRONE_NAMES = isAnniversary ? ["1/1美林", "美林", "我愛美林", "雙心"] : ["美林", "1/1美林", "我愛美林", "雙心"];
     const drones = {
-        x: new Float32Array(DRONE_COUNT),
-        y: new Float32Array(DRONE_COUNT),
-        z: new Float32Array(DRONE_COUNT),
-        r: new Float32Array(DRONE_COUNT),
-        g: new Float32Array(DRONE_COUNT),
-        b: new Float32Array(DRONE_COUNT),
-        formIdx: 0,
-        timer: 0.0,
-        alpha: 1.0
+        x: new Float32Array(DRONE_COUNT), y: new Float32Array(DRONE_COUNT), z: new Float32Array(DRONE_COUNT),
+        r: new Float32Array(DRONE_COUNT), g: new Float32Array(DRONE_COUNT), b: new Float32Array(DRONE_COUNT),
+        formIdx: 0, timer: 0.0, alpha: 1.0
     };
+    for (let i = 0; i < DRONE_COUNT; i++) {
+        const f = DRONE_FORMATIONS[0][i];
+        drones.x[i] = f.x; drones.y[i] = f.y + 0.25; drones.z[i] = f.z;
+        drones.r[i] = f.r; drones.g[i] = f.g; drones.b[i] = f.b;
+    }
 
     function updateDroneBtn() {
         btnDrone.classList.toggle("active", game.droneShow);
         btnDrone.textContent = game.droneShow ? DRONE_NAMES[drones.formIdx] : "無人機:關";
     }
-
-    for (let i = 0; i < DRONE_COUNT; i++) {
-        const f = DRONE_FORMATIONS[0][i];
-        drones.x[i] = f.x + (Math.random() - 0.5) * 0.4;
-        drones.y[i] = f.y + 0.35;
-        drones.z[i] = f.z;
-        drones.r[i] = f.r;
-        drones.g[i] = f.g;
-        drones.b[i] = f.b;
-    }
-
     function nextDroneFormation() {
         drones.formIdx = (drones.formIdx + 1) % DRONE_FORMATIONS.length;
         drones.timer = 0.0;
@@ -1549,56 +1102,37 @@
     }
 
     function updateDrones(dt) {
-        const targetAlpha = game.droneShow ? 1.0 : 0.0;
-        drones.alpha += (targetAlpha - drones.alpha) * Math.min(1, dt * 4.0);
+        drones.alpha += ((game.droneShow ? 1.0 : 0.0) - drones.alpha) * Math.min(1, dt * 4.0);
         if (drones.alpha < 0.01) return 0;
-
-        const dDt = dt * Math.max(0.45, Math.min(1.4, game.speed + 0.2));
-        drones.timer += dDt;
-        if (drones.timer > 7.5) {
-            nextDroneFormation();
-        }
-
+        drones.timer += dt;
+        if (drones.timer > 8.0) nextDroneFormation();
         const form = DRONE_FORMATIONS[drones.formIdx];
         const aspect = canvas.width / Math.max(1, canvas.height);
-        const rotY = Math.sin(game.animTime * 0.55) * 0.32;
-        const cosY = Math.cos(rotY);
-        const sinY = Math.sin(rotY);
-        const cx = 0.50;
-        const cy = 0.73;
-        const scale = Math.min(0.34, 0.36 * aspect);
-
+        const rotY = Math.sin(game.time * 0.45) * 0.28;
+        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+        const scale = Math.min(0.28, 0.34 * aspect);
         for (let i = 0; i < DRONE_COUNT; i++) {
             const tgt = form[i];
-            const lerpK = Math.min(1, dDt * (2.0 + (i % 7) * 0.14));
-            drones.x[i] += (tgt.x - drones.x[i]) * lerpK;
-            drones.y[i] += (tgt.y - drones.y[i]) * lerpK;
-            drones.z[i] += (tgt.z - drones.z[i]) * lerpK;
-            drones.r[i] += (tgt.r - drones.r[i]) * Math.min(1, dDt * 2.5);
-            drones.g[i] += (tgt.g - drones.g[i]) * Math.min(1, dDt * 2.5);
-            drones.b[i] += (tgt.b - drones.b[i]) * Math.min(1, dDt * 2.5);
-
-            const bobY = Math.sin(game.time * 2.2 + i * 0.7) * 0.010;
+            const k = Math.min(1, dt * (2.2 + (i % 7) * 0.14));
+            drones.x[i] += (tgt.x - drones.x[i]) * k;
+            drones.y[i] += (tgt.y - drones.y[i]) * k;
+            drones.z[i] += (tgt.z - drones.z[i]) * k;
+            drones.r[i] += (tgt.r - drones.r[i]) * Math.min(1, dt * 2.5);
+            drones.g[i] += (tgt.g - drones.g[i]) * Math.min(1, dt * 2.5);
+            drones.b[i] += (tgt.b - drones.b[i]) * Math.min(1, dt * 2.5);
             const rx = drones.x[i] * cosY - drones.z[i] * sinY;
             const rz = drones.x[i] * sinY + drones.z[i] * cosY;
-            const ry = drones.y[i] + bobY;
-
-            const persp = 1.0 / (1.0 - rz * 0.28);
-            const sx = cx + (rx * scale * persp) / aspect;
-            const sy = cy + ry * scale * persp;
-
-            const base = i * 7;
-            droneGpu[base] = sx;
-            droneGpu[base + 1] = sy;
-            droneGpu[base + 2] = drones.r[i];
-            droneGpu[base + 3] = drones.g[i];
-            droneGpu[base + 4] = drones.b[i];
-            droneGpu[base + 5] = drones.alpha;
-            droneGpu[base + 6] = (8.2 + 2.4 * persp) * (1.0 + game.frictionHeat * 0.14);
+            const persp = 1.0 / (1.0 - rz * 0.25);
+            const b = i * 7;
+            droneGpu[b] = 0.50 + (rx * scale * persp) / aspect;
+            droneGpu[b + 1] = 0.76 + (drones.y[i] + Math.sin(game.time * 2.2 + i) * 0.008) * scale * persp;
+            droneGpu[b + 2] = drones.r[i]; droneGpu[b + 3] = drones.g[i]; droneGpu[b + 4] = drones.b[i];
+            droneGpu[b + 5] = drones.alpha; droneGpu[b + 6] = 7.8 + 2.2 * persp;
         }
         return DRONE_COUNT;
     }
 
+    // --- Core Farming Actions (Plant, Water, Harvest) ---
     function addScore(pts) {
         game.score += pts;
         for (let i = LEVELS.length - 1; i >= 0; i--) {
@@ -1606,8 +1140,8 @@
                 if (i > game.levelIdx) {
                     game.levelIdx = i;
                     showNote(LEVELS[i].note);
-                    audio.chimeItem(5, true);
-                    launchVolley(3); // Level-up firework celebration!
+                    audio.chimeHarvest(5, true);
+                    launchVolley(3);
                     nextDroneFormation();
                 }
                 break;
@@ -1615,41 +1149,82 @@
         }
     }
 
-    function resetGame() {
-        game.score = 0;
-        game.melted = 0;
-        game.gifts = 0;
-        game.combo = 0;
-        game.comboTimer = 0;
-        game.joyTimer = 0;
-        game.levelIdx = 0;
-        game.warmth = 0.18;
-        game.frictionHeat = 0;
-        bear.x = 0.45;
-        bear.y = 0.32;
-        bunny.x = 0.55;
-        bunny.y = 0.32;
-        clearWarmth();
-        for (let i = 0; i < MAX_ITEMS; i++) spawnItem(i, true);
-        showNote(LEVELS[0].note);
-        launchFirework(0.5, 0.72, 3);
+    let nextCropSeq = 1;
+    function interactWithPlot(pl, isClick) {
+        // Send Bear & Bunny happily toward this plot!
+        bear.tx = Math.max(0.10, pl.x - 0.055);
+        bear.ty = pl.y + 0.04;
+        bunny.tx = Math.min(0.90, pl.x + 0.055);
+        bunny.ty = pl.y + 0.04;
+
+        if (pl.type === 0) {
+            // Plant a new cute crop!
+            pl.type = ((nextCropSeq++ + Math.floor(Math.random() * 2)) % 5) + 1;
+            pl.growth = 0.08;
+            pl.water = 0.7;
+            emitGardenParticles(pl.x, pl.y + 0.02, 5, 0);
+            audio.chimePlant();
+            spawnFloatText(pl.x, pl.y + 0.05, "種下" + CROPS[pl.type].name, false);
+        } else if (pl.growth >= 1.0) {
+            // Harvest ripe crop!
+            const crop = CROPS[pl.type];
+            game.harvested++;
+            game.combo = Math.min(8, game.combo + 1);
+            game.comboTimer = 6.0;
+            game.joyTimer = 1.0;
+
+            const bonus = crop.pts + (game.combo - 1) * 6;
+            addScore(bonus);
+            emitGardenParticles(pl.x, pl.y + 0.03, 9, 2);
+            emitGardenParticles(pl.x, pl.y + 0.03, 5, 1);
+
+            const isVoucher = game.harvested % 5 === 0;
+            audio.chimeHarvest(game.combo, isVoucher);
+            spawnFloatText(pl.x, pl.y + 0.06, `${crop.icon} 收成${crop.name} +${bonus}`, isVoucher);
+
+            if (isVoucher) {
+                game.gifts++;
+                showNote(VOUCHERS[(game.gifts - 1) % VOUCHERS.length]);
+                launchVolley(3);
+                nextDroneFormation();
+            } else {
+                const fwPat = Math.random() < 0.25 ? (4 + Math.floor(Math.random() * 3)) : undefined;
+                launchFirework(pl.x, 0.64 + Math.random() * 0.20, fwPat);
+                if (game.noteCooldown <= 0 && game.harvested % 4 === 0) {
+                    game.noteCooldown = 8.0;
+                    showNote(EXTRA_NOTES[Math.floor(Math.random() * EXTRA_NOTES.length)]);
+                }
+            }
+
+            // Reset plot to empty soil ready for next seed
+            pl.type = 0;
+            pl.growth = 0.0;
+            pl.water = 0.2;
+        } else {
+            // Water / Warm up growing crop for rapid growth!
+            pl.water = 1.0;
+            pl.growth = Math.min(1.0, pl.growth + (isClick ? 0.24 : 0.08));
+            emitGardenParticles(pl.x, pl.y + 0.03, isClick ? 5 : 2, 0);
+            if (isClick) {
+                audio.chimeWater();
+                spawnFloatText(pl.x, pl.y + 0.05, "澆水長大中 💧", false);
+            }
+        }
     }
 
-    btnReset.addEventListener("click", resetGame);
+    function findPlotAt(uvX, uvY) {
+        const aspect = canvas.width / Math.max(1, canvas.height);
+        const mob = Math.min(1.0, Math.max(0.60, aspect));
+        for (const pl of plots) {
+            const dx = Math.abs((uvX - pl.x) * aspect);
+            const dy = Math.abs(uvY - pl.y);
+            if (dx < 0.115 * mob && dy < 0.075 * mob) return pl;
+        }
+        return null;
+    }
 
-    // Pointer rubbing & dragging control
-    const drag = {
-        active: false,
-        pointerId: null,
-        target: null,
-        x: 0.5,
-        y: 0.5,
-        px: 0.5,
-        py: 0.5,
-        lastDirX: 0,
-        lastDirY: 0,
-        reversalBonus: 0
-    };
+    let pointerDown = false;
+    let lastWaterTime = 0;
 
     function toUv(clientX, clientY) {
         return {
@@ -1659,323 +1234,126 @@
     }
 
     canvas.addEventListener("pointerdown", (e) => {
-        canvas.setPointerCapture(e.pointerId);
+        pointerDown = true;
         const uv = toUv(e.clientX, e.clientY);
-        const aspect = canvas.width / Math.max(1, canvas.height);
-        const dBear = Math.hypot((uv.x - bear.x) * aspect, uv.y - bear.y);
-        const dBunny = Math.hypot((uv.x - bunny.x) * aspect, uv.y - bunny.y);
-
-        drag.active = true;
-        drag.pointerId = e.pointerId;
-        drag.target = dBunny < dBear ? bunny : bear;
-        drag.x = uv.x;
-        drag.y = uv.y;
-        drag.px = uv.x;
-        drag.py = uv.y;
+        const pl = findPlotAt(uv.x, uv.y);
+        if (pl) {
+            interactWithPlot(pl, true);
+        } else if (uv.y > 0.54) {
+            // Tapping the night sky launches a firework right where she tapped!
+            const pat = Math.random() < 0.30 ? (4 + Math.floor(Math.random() * 3)) : undefined;
+            launchFirework(uv.x, Math.min(0.86, Math.max(0.60, uv.y)), pat);
+        } else {
+            bear.tx = Math.max(0.10, uv.x - 0.05); bear.ty = uv.y;
+            bunny.tx = Math.min(0.90, uv.x + 0.05); bunny.ty = uv.y;
+        }
     });
 
     canvas.addEventListener("pointermove", (e) => {
-        if (!drag.active || e.pointerId !== drag.pointerId) return;
+        if (!pointerDown) return;
         const uv = toUv(e.clientX, e.clientY);
-        drag.x = Math.max(0.08, Math.min(0.92, uv.x));
-        drag.y = Math.max(0.12, Math.min(0.88, uv.y));
+        const now = performance.now();
+        if (now - lastWaterTime > 120) {
+            const pl = findPlotAt(uv.x, uv.y);
+            if (pl) {
+                lastWaterTime = now;
+                interactWithPlot(pl, false);
+            }
+        }
     });
 
-    function stopDrag(e) {
-        if (e.pointerId === drag.pointerId) {
-            drag.active = false;
-            drag.pointerId = null;
-            drag.target = null;
-        }
+    canvas.addEventListener("pointerup", () => { pointerDown = false; });
+    canvas.addEventListener("pointercancel", () => { pointerDown = false; });
+
+    function resetGame() {
+        game.score = 0; game.harvested = 0; game.gifts = 0;
+        game.combo = 0; game.levelIdx = 0;
+        plots.forEach((pl, i) => { pl.type = (i % 5) + 1; pl.growth = 0.2 + i * 0.12; pl.water = 0.3; });
+        showNote(LEVELS[0].note);
+        launchFirework(0.5, 0.72, 3);
     }
+    btnReset.addEventListener("click", resetGame);
 
-    canvas.addEventListener("pointerup", stopDrag);
-    canvas.addEventListener("pointercancel", stopDrag);
-
-    // Launch welcoming firework(s) & initial note shortly after load!
     showNote(LEVELS[0].note);
     updateDroneBtn();
-    if (isAnniversary) {
-        setTimeout(() => launchVolley(5), 550);
-    } else {
-        setTimeout(() => launchFirework(0.52, 0.74, 3), 650);
-    }
+    setTimeout(() => launchVolley(isAnniversary ? 5 : 2), 600);
 
-    let prevMidX = 0.5;
-    let prevMidY = 0.5;
-    let steamAccum = 0;
+    let autoTimer = 0;
     let hudTimer = 0;
     let lastTs = performance.now();
 
     function frame(now) {
         const dt = Math.min(0.033, Math.max(0.001, (now - lastTs) * 0.001));
         lastTs = now;
-        const sDt = dt * game.speed;
         game.time += dt;
-        game.animTime += sDt;
+        game.animTime += dt * game.speed;
         game.noteCooldown = Math.max(0, game.noteCooldown - dt);
-        game.joyTimer = Math.max(0, game.joyTimer - dt * 1.15);
-
+        game.joyTimer = Math.max(0, game.joyTimer - dt * 1.2);
         if (game.comboTimer > 0) {
             game.comboTimer -= dt;
             if (game.comboTimer <= 0) game.combo = 0;
         }
+        if (game.fwGlowPos[2] > 0) game.fwGlowPos[2] = Math.max(0, game.fwGlowPos[2] - dt * 0.95);
 
-        const aspect = canvas.width / Math.max(1, canvas.height);
-
-        bear.px = bear.x;
-        bear.py = bear.y;
-        bunny.px = bunny.x;
-        bunny.py = bunny.y;
-
-        drag.reversalBonus = Math.max(0, drag.reversalBonus - dt * 1.8);
-
-        if (drag.active && drag.target) {
-            const other = drag.target === bear ? bunny : bear;
-            const ddx = (drag.x - drag.px) * aspect;
-            const ddy = drag.y - drag.py;
-            const dLen = Math.hypot(ddx, ddy);
-            if (dLen > 0.002) {
-                const nx = ddx / dLen;
-                const ny = ddy / dLen;
-                if (nx * drag.lastDirX + ny * drag.lastDirY < -0.25) {
-                    drag.reversalBonus = Math.min(1.0, drag.reversalBonus + 0.45);
-                }
-                drag.lastDirX = nx;
-                drag.lastDirY = ny;
+        // Grow crops smoothly
+        let wateredCount = 0;
+        for (let i = 0; i < 6; i++) {
+            const pl = plots[i];
+            if (pl.type > 0 && pl.growth < 1.0) {
+                const boost = 1.0 + pl.water * 2.2;
+                pl.growth = Math.min(1.0, pl.growth + dt * 0.085 * game.speed * boost);
             }
-            drag.px = drag.x;
-            drag.py = drag.y;
+            pl.water = Math.max(0.0, pl.water - dt * 0.22);
+            if (pl.water > 0.2) wateredCount++;
 
-            drag.target.x += (drag.x - drag.target.x) * Math.min(1, dt * 13.0);
-            drag.target.y += (drag.y - drag.target.y) * Math.min(1, dt * 13.0);
-
-            const dx = drag.target.x - other.x;
-            const dy = drag.target.y - other.y;
-            const dist = Math.hypot(dx * aspect, dy);
-            if (dist > 0.125) {
-                other.x += dx * dt * 2.2;
-                other.y += dy * dt * 2.2;
-            }
-        } else if (game.autoPlay) {
-            // Auto-catch: track the lowest falling item still catchable!
-            let targetItem = items[0];
-            let lowestY = 99;
-            for (let i = 0; i < MAX_ITEMS; i++) {
-                const it = items[i];
-                if (it.y > 0.16 && it.y < lowestY) {
-                    lowestY = it.y;
-                    targetItem = it;
-                }
-            }
-
-            const gx = targetItem ? targetItem.x : 0.5;
-            const gy = targetItem ? Math.max(0.24, Math.min(0.46, targetItem.y - 0.02)) : 0.32;
-
-            const rubOsc = Math.sin(game.animTime * 4.6) * 0.036;
-            const targetBearX = gx - 0.044 / aspect + rubOsc / aspect;
-            const targetBearY = gy + Math.cos(game.animTime * 4.6) * 0.016;
-            const targetBunnyX = gx + 0.044 / aspect - rubOsc / aspect;
-            const targetBunnyY = gy - Math.cos(game.animTime * 4.6) * 0.016;
-
-            bear.x += (targetBearX - bear.x) * Math.min(1, sDt * 3.4);
-            bear.y += (targetBearY - bear.y) * Math.min(1, sDt * 3.4);
-            bunny.x += (targetBunnyX - bunny.x) * Math.min(1, sDt * 3.4);
-            bunny.y += (targetBunnyY - bunny.y) * Math.min(1, sDt * 3.4);
+            plotUniform[i * 4] = pl.x;
+            plotUniform[i * 4 + 1] = pl.y;
+            plotUniform[i * 4 + 2] = pl.type;
+            plotUniform[i * 4 + 3] = pl.growth;
+            waterUniform[i] = pl.water;
         }
 
-        const sepX = (bunny.x - bear.x) * aspect;
-        const sepY = bunny.y - bear.y;
-        const sepDist = Math.hypot(sepX, sepY);
-        const minSep = 0.112;
-        if (sepDist < minSep && sepDist > 0.0001) {
-            const push = (minSep - sepDist) * 0.45;
-            const nx = sepX / sepDist;
-            const ny = sepY / sepDist;
-            bear.x -= (nx * push) / aspect;
-            bear.y -= ny * push;
-            bunny.x += (nx * push) / aspect;
-            bunny.y += ny * push;
-        }
-
-        const isTouching = sepDist < 0.185;
-        const relVx = ((bear.x - bear.px) - (bunny.x - bunny.px)) * aspect / dt;
-        const relVy = ((bear.y - bear.py) - (bunny.y - bunny.py)) / dt;
-        const dragVx = drag.active ? ((bear.x - bear.px + bunny.x - bunny.px) * 0.5 * aspect / dt) : 0;
-        const dragVy = drag.active ? ((bear.y - bear.py + bunny.y - bunny.py) * 0.5 / dt) : 0;
-
-        const rubSpeed = Math.hypot(relVx, relVy) + Math.hypot(dragVx, dragVy) * 0.65;
-        const rawFriction = (isTouching ? rubSpeed * 1.35 : rubSpeed * 0.45) + drag.reversalBonus * 0.55;
-        const targetFriction = Math.min(1.0, rawFriction);
-
-        game.frictionHeat += (targetFriction - game.frictionHeat) * Math.min(1, dt * 7.0);
-        audio.updateRub(game.frictionHeat);
-
-        const midX = (bear.x + bunny.x) * 0.5;
-        const midY = (bear.y + bunny.y) * 0.5;
-        const rubHeatInject = game.frictionHeat > 0.08 ? Math.min(0.24, game.frictionHeat * 0.20) : 0.0;
-
-        if (game.frictionHeat > 0.12) {
-            game.warmth = Math.min(1.0, game.warmth + game.frictionHeat * dt * 0.22);
-            steamAccum += game.frictionHeat * dt * 5.0;
-            if (steamAccum >= 1.0) {
-                steamAccum = 0;
-                addScore(2);
-                emitBouquet(midX, midY + 0.015, 1, 0.55, 3);
+        // Auto-farm helper when user isn't dragging
+        if (game.autoPlay && !pointerDown) {
+            autoTimer += dt * game.speed;
+            if (autoTimer > 1.35) {
+                autoTimer = 0;
+                // Priority: harvest ripe -> plant empty -> water growing
+                let pick = plots.find(p => p.type > 0 && p.growth >= 1.0)
+                    || plots.find(p => p.type === 0)
+                    || plots.reduce((a, b) => (a.water < b.water ? a : b));
+                if (pick) interactWithPlot(pick, false);
             }
-        } else {
-            game.warmth = Math.max(0.12, game.warmth - dt * 0.045);
         }
 
-        let burstX = 0, burstY = 0, burstPow = 0;
+        // Smoothly hop Bear & Bunny to their garden target
+        bear.x += (bear.tx - bear.x) * Math.min(1, dt * 4.5);
+        bear.y += (bear.ty - bear.y) * Math.min(1, dt * 4.5);
+        bunny.x += (bunny.tx - bunny.x) * Math.min(1, dt * 4.5);
+        bunny.y += (bunny.ty - bunny.y) * Math.min(1, dt * 4.5);
 
-        const mobCatch = Math.min(1.0, Math.max(0.62, aspect));
-        const catchRad = (0.115 + game.warmth * 0.025) * mobCatch;
+        const blinkA = Math.sin(game.time * 0.85) > 0.97 ? 1.0 : 0.0;
+        const blinkB = Math.sin(game.time * 0.85 + 1.5) > 0.97 ? 1.0 : 0.0;
 
-        itemUniformData.fill(0);
-        for (let i = 0; i < MAX_ITEMS; i++) {
-            const it = items[i];
-            it.y += it.vy * sDt;
-            it.x += Math.sin(game.animTime * 1.6 + it.swayPhase) * 0.028 * sDt;
-            it.x = Math.max(0.08, Math.min(0.92, it.x));
-
-            // Respawn at top if it falls past the bottom
-            if (it.y < -0.05) {
-                spawnItem(i, false);
-            }
-
-            const dMid = Math.hypot((it.x - midX) * aspect, it.y - midY);
-            const dA = Math.hypot((it.x - bear.x) * aspect, it.y - bear.y);
-            const dB = Math.hypot((it.x - bunny.x) * aspect, it.y - bunny.y);
-            const dMin = Math.min(dMid, Math.min(dA, dB));
-
-            if (dMin < catchRad) {
-                const isGift = it.type === 5;
-                game.melted++;
-                game.combo = Math.min(10, game.combo + 1);
-                game.comboTimer = 5.5;
-                game.joyTimer = 1.0;
-
-                const heatMult = 1.0 + game.warmth * 0.5;
-                const bonus = Math.round(((isGift ? 60 : 25) + (game.combo - 1) * 8) * heatMult);
-                addScore(bonus);
-                game.warmth = Math.min(1.0, game.warmth + 0.14);
-
-                burstX = it.x;
-                burstY = it.y;
-                burstPow = isGift ? 0.44 : 0.28;
-                game.popRing = [it.x, it.y, 0.0, it.type];
-
-                const prefMap = { 1: 2, 2: 0, 3: 4, 4: 3, 5: 0 };
-                emitBouquet(it.x, it.y, isGift ? 14 : 8, isGift ? 1.3 : 0.95, prefMap[it.type]);
-                audio.chimeItem(game.combo, isGift);
-
-                if (isGift) {
-                    game.gifts++;
-                    showNote(VOUCHERS[(game.gifts - 1) % VOUCHERS.length]);
-                    spawnFloatText(it.x, it.y, "接住禮物 +" + bonus, true);
-                    launchVolley(3);
-                    nextDroneFormation();
-                } else {
-                    // Occasionally surprise with a Conan firework!
-                    const fwPat = Math.random() < 0.22 ? (4 + Math.floor(Math.random() * 3)) : (it.type === 1 ? 3 : undefined);
-                    launchFirework(
-                        Math.max(0.18, Math.min(0.82, it.x + (Math.random() - 0.5) * 0.14)),
-                        Math.max(0.58, Math.min(0.84, 0.62 + Math.random() * 0.20)),
-                        fwPat
-                    );
-                    const list = ITEM_WORDS[it.type] || ITEM_WORDS[1];
-                    const word = list[Math.floor(Math.random() * list.length)];
-                    const label = game.combo >= 2
-                        ? word + " x" + game.combo + " (+" + bonus + ")"
-                        : word + " +" + bonus;
-                    spawnFloatText(it.x, it.y, label, false);
-                    if (game.noteCooldown <= 0 && game.melted % 4 === 0) {
-                        game.noteCooldown = 7.0;
-                        showNote(EXTRA_NOTES[Math.floor(Math.random() * EXTRA_NOTES.length)]);
-                    }
-                }
-
-                spawnItem(i, false);
-            }
-
-            const base = i * 4;
-            itemUniformData[base] = it.x;
-            itemUniformData[base + 1] = it.y;
-            itemUniformData[base + 2] = it.type;
-            itemUniformData[base + 3] = 1.0;
-        }
-
-        if (game.popRing[2] < 1.0) {
-            game.popRing[2] = Math.min(1.0, game.popRing[2] + dt * 1.15);
-        }
-        if (game.fwGlowPos[2] > 0.0) {
-            game.fwGlowPos[2] = Math.max(0.0, game.fwGlowPos[2] - dt * 0.95);
-        }
-
-        const blinkA = (Math.sin(game.time * 0.85) > 0.97) ? 1.0 : 0.0;
-        const blinkB = (Math.sin(game.time * 0.85 + 1.4) > 0.97) ? 1.0 : 0.0;
-
-        // --- Pass 1: Thermal diffusion ---
-        const src = fbos[pingIdx];
-        const dst = fbos[1 - pingIdx];
-        gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fbo);
-        gl.viewport(0, 0, simW, simH);
-        gl.disable(gl.BLEND);
-        gl.useProgram(simProg);
-        gl.bindVertexArray(quadVao);
-
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, src.tex);
-        gl.uniform1i(simLoc.uPrev, 0);
-        gl.uniform2f(simLoc.uTexel, 1.0 / simW, 1.0 / simH);
-        gl.uniform1f(simLoc.uDt, dt);
-        gl.uniform1f(simLoc.uAspect, aspect);
-        gl.uniform4f(simLoc.uRubPos, midX, midY, prevMidX, prevMidY);
-        gl.uniform1f(simLoc.uRubHeat, rubHeatInject);
-        gl.uniform3f(simLoc.uBurstPos, burstX, burstY, burstPow);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        pingIdx = 1 - pingIdx;
-
-        prevMidX = midX;
-        prevMidY = midY;
-
-        // --- Pass 2: Frosted-to-warm friction scene ---
+        // --- Pass 1: Garden Scene + Crops + Bear & Bunny ---
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.disable(gl.BLEND);
         gl.useProgram(renderProg);
-
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, fbos[pingIdx].tex);
-        gl.uniform1i(renderLoc.uWarmth, 0);
+        gl.bindVertexArray(quadVao);
         gl.uniform2f(renderLoc.uRes, canvas.width, canvas.height);
-        gl.uniform1f(renderLoc.uTime, game.animTime);
-        gl.uniform1f(renderLoc.uFriction, game.frictionHeat);
+        gl.uniform1f(renderLoc.uTime, game.time);
         gl.uniform1f(renderLoc.uJoy, game.joyTimer);
+        gl.uniform1f(renderLoc.uLevel, game.levelIdx);
         gl.uniform4f(renderLoc.uBear, bear.x, bear.y, 1.0, blinkA);
         gl.uniform4f(renderLoc.uBunny, bunny.x, bunny.y, 1.0, blinkB);
-        gl.uniform4fv(renderLoc.uItems, itemUniformData);
-        gl.uniform4fv(renderLoc.uPopRing, game.popRing);
+        gl.uniform4fv(renderLoc.uPlots, plotUniform);
+        gl.uniform1fv(renderLoc.uWaterBoost, waterUniform);
         gl.uniform3fv(renderLoc.uFwGlowPos, game.fwGlowPos);
         gl.uniform3fv(renderLoc.uFwGlowCol, game.fwGlowCol);
-        gl.uniform1f(renderLoc.uLevel, game.levelIdx);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-        // --- Pass 3: Soft collectible particles ---
-        const aliveP = updateParticles(dt);
-        if (aliveP > 0) {
-            gl.enable(gl.BLEND);
-            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-            gl.useProgram(particleProg);
-            gl.uniform1f(particleLoc.uDpr, dpr);
-            gl.bindVertexArray(pVao);
-            gl.bindBuffer(gl.ARRAY_BUFFER, pVbo);
-            gl.bufferSubData(gl.ARRAY_BUFFER, 0, pPool.gpu.subarray(0, aliveP * 5));
-            gl.drawArrays(gl.POINTS, 0, aliveP);
-            gl.disable(gl.BLEND);
-        }
-
-        // --- Pass 5: 3D Pastel Drone Light Show ---
+        // --- Pass 2: 3D Drone Light Show ---
         const aliveDrones = updateDrones(dt);
         if (aliveDrones > 0) {
             gl.enable(gl.BLEND);
@@ -1990,7 +1368,7 @@
             gl.disable(gl.BLEND);
         }
 
-        // --- Pass 4: Soft Pastel Fireworks ---
+        // --- Pass 3: Pastel & Conan Fireworks ---
         const aliveFw = updateFireworks(dt);
         if (aliveFw > 0) {
             gl.enable(gl.BLEND);
@@ -2005,15 +1383,28 @@
             gl.disable(gl.BLEND);
         }
 
+        // --- Pass 4: Water Droplets & Harvest Hearts/Stars ---
+        const aliveP = updateParticles(dt);
+        if (aliveP > 0) {
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            gl.useProgram(particleProg);
+            gl.uniform1f(particleLoc.uDpr, dpr);
+            gl.bindVertexArray(pVao);
+            gl.bindBuffer(gl.ARRAY_BUFFER, pVbo);
+            gl.bufferSubData(gl.ARRAY_BUFFER, 0, pPool.gpu.subarray(0, aliveP * 5));
+            gl.drawArrays(gl.POINTS, 0, aliveP);
+            gl.disable(gl.BLEND);
+        }
+
         hudTimer += dt;
         if (hudTimer >= 0.1) {
             hudTimer = 0;
             elScore.textContent = String(game.score);
-            elMelted.textContent = String(game.melted);
+            elHarvest.textContent = game.harvested + " 顆";
             elGifts.textContent = game.gifts + " 張";
-            elTemp.textContent = (36.2 + game.warmth * 2.8 + game.frictionHeat * 0.8).toFixed(1) + " °C";
+            elTemp.textContent = wateredCount > 0 ? "澆水加速" : "自然生長";
             elLevel.textContent = LEVELS[game.levelIdx].title;
-
             const curReq = LEVELS[game.levelIdx].score;
             const nextReq = LEVELS[Math.min(LEVELS.length - 1, game.levelIdx + 1)].score;
             const pct = game.levelIdx === LEVELS.length - 1
