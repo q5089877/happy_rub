@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>暖暖貼貼 ♥ 老公做給你的小遊戲</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <canvas id="gl-canvas"></canvas>
+    <div id="pop-layer" class="pop-layer"></div>
+
+    <div class="hud top-left">
+        <div class="title">
+            <span>暖暖貼貼 ♥</span>
+            <span id="val-level" class="badge">Lv.1 微溫依偎</span>
+        </div>
+        <div class="metrics">
+            <div class="metric">
+                <span class="label">暖心分數</span>
+                <span id="val-score" class="value">0</span>
+            </div>
+            <div class="metric">
+                <span class="label">摩擦熱度</span>
+                <span id="val-temp" class="value">36.4 °C</span>
+            </div>
+            <div class="metric">
+                <span class="label">搓暖融化</span>
+                <span id="val-melted" class="value">0</span>
+            </div>
+            <div class="metric">
+                <span class="label">甜蜜彩蛋券</span>
+                <span id="val-gifts" class="value">0 張</span>
+            </div>
+        </div>
+        <div class="bar-wrap">
+            <div id="warmth-bar" class="bar-fill"></div>
+        </div>
+    </div>
+
+    <div id="love-note" class="love-note">
+        <div class="note-tag">老公的悄悄話</div>
+        <div id="note-text" class="note-text">拖著小熊來跟小兔輕輕貼貼吧 ♥</div>
+    </div>
+
+    <div class="hud bottom-left controls">
+        <label class="slider-group">
+            <span>節奏速度 <b id="lbl-speed">0.65x</b></span>
+            <input type="range" id="ctrl-speed" min="0.2" max="1.8" step="0.05" value="0.65">
+        </label>
+        <div class="btn-row">
+            <button id="btn-auto" class="btn active">自動摩擦</button>
+            <button id="btn-firework" class="btn">放煙火</button>
+            <button id="btn-audio" class="btn">音效: 關</button>
+            <button id="btn-reset" class="btn">重來</button>
+        </div>
+        <div class="tip">
+            來回摩擦小熊與小兔生熱融冰，搓開小物與升級都會綻放柔光煙火
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
