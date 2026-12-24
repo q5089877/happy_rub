@@ -29,6 +29,7 @@
     const lblSpeed = document.getElementById("lbl-speed");
     const btnAuto = document.getElementById("btn-auto");
     const btnFirework = document.getElementById("btn-firework");
+    const btnDrone = document.getElementById("btn-drone");
     const btnAudio = document.getElementById("btn-audio");
     const btnReset = document.getElementById("btn-reset");
 
@@ -66,6 +67,7 @@
     const game = {
         speed: parseFloat(ctrlSpeed.value),
         autoPlay: true,
+        droneShow: true,
         audioEnabled: false,
         score: 0,
         melted: 0,
@@ -108,6 +110,11 @@
     btnAuto.addEventListener("click", () => {
         game.autoPlay = !game.autoPlay;
         btnAuto.classList.toggle("active", game.autoPlay);
+    });
+
+    btnDrone.addEventListener("click", () => {
+        game.droneShow = !game.droneShow;
+        btnDrone.classList.toggle("active", game.droneShow);
     });
 
     // --- Soft Friction Rustle + Music-Box + Gentle Distant Firework Audio ---
@@ -1078,6 +1085,213 @@
         return alive;
     }
 
+    // --- Pass 5: 3D Pastel Drone Light Show (5 Romantic Morphing Formations) ---
+    const DRONE_COUNT = 160;
+    const droneGpu = new Float32Array(DRONE_COUNT * 7);
+    const droneVao = gl.createVertexArray();
+    const droneVbo = gl.createBuffer();
+    gl.bindVertexArray(droneVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, droneVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, droneGpu.byteLength, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, fwStride, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, fwStride, 8);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 1, gl.FLOAT, false, fwStride, 20);
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 1, gl.FLOAT, false, fwStride, 24);
+    gl.bindVertexArray(null);
+
+    function samplePolylines(strokes, totalPts, col) {
+        let totalLen = 0;
+        const segs = [];
+        for (const poly of strokes) {
+            for (let i = 0; i < poly.length - 1; i++) {
+                const a = poly[i], b = poly[i + 1];
+                const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+                segs.push({ a, b, len });
+                totalLen += len;
+            }
+        }
+        const pts = [];
+        for (let i = 0; i < totalPts; i++) {
+            let d = (i / Math.max(1, totalPts - 1)) * totalLen;
+            let chosen = segs[segs.length - 1];
+            for (const s of segs) {
+                if (d <= s.len) { chosen = s; break; }
+                d -= s.len;
+            }
+            const t = chosen.len > 1e-5 ? Math.max(0, Math.min(1, d / chosen.len)) : 0;
+            pts.push({
+                x: chosen.a[0] + (chosen.b[0] - chosen.a[0]) * t,
+                y: chosen.a[1] + (chosen.b[1] - chosen.a[1]) * t,
+                z: 0,
+                r: col[0], g: col[1], b: col[2]
+            });
+        }
+        return pts;
+    }
+
+    function buildDroneFormations() {
+        const cream = [0.92, 0.86, 0.78];
+        const rose = [0.92, 0.60, 0.68];
+        const gold = [0.92, 0.78, 0.56];
+        const lilac = [0.80, 0.76, 0.92];
+
+        // 0: "I ♥ U"
+        const f0 = [];
+        f0.push(...samplePolylines([
+            [[-0.86, 0.38], [-0.62, 0.38]],
+            [[-0.74, 0.38], [-0.74, -0.38]],
+            [[-0.86, -0.38], [-0.62, -0.38]]
+        ], 34, cream));
+        for (let i = 0; i < 76; i++) {
+            const t = (i / 76) * Math.PI * 2;
+            const hx = 16 * Math.pow(Math.sin(t), 3) * 0.025;
+            const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.025;
+            f0.push({ x: hx, y: hy + 0.04, z: Math.sin(t * 2) * 0.08, r: rose[0], g: rose[1], b: rose[2] });
+        }
+        f0.push(...samplePolylines([
+            [[0.58, 0.38], [0.58, -0.18], [0.64, -0.34], [0.74, -0.38], [0.84, -0.34], [0.90, -0.18], [0.90, 0.38]]
+        ], DRONE_COUNT - f0.length, cream));
+
+        // 1: 3D Double Heart
+        const f1 = [];
+        for (let i = 0; i < 104; i++) {
+            const t = (i / 104) * Math.PI * 2;
+            const hx = 16 * Math.pow(Math.sin(t), 3) * 0.044;
+            const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.044;
+            f1.push({ x: hx, y: hy + 0.04, z: Math.sin(t * 3) * 0.14, r: rose[0], g: rose[1], b: rose[2] });
+        }
+        for (let i = 0; i < DRONE_COUNT - 104; i++) {
+            const t = (i / (DRONE_COUNT - 104)) * Math.PI * 2;
+            const hx = 16 * Math.pow(Math.sin(t), 3) * 0.024;
+            const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.024;
+            f1.push({ x: hx, y: hy + 0.04, z: -Math.cos(t * 2) * 0.12, r: gold[0], g: gold[1], b: gold[2] });
+        }
+
+        // 2: "LOVE"
+        const f2 = [];
+        f2.push(...samplePolylines([[[-0.95, 0.36], [-0.95, -0.36], [-0.62, -0.36]]], 34, gold));
+        for (let i = 0; i < 42; i++) {
+            const a = (i / 42) * Math.PI * 2;
+            f2.push({ x: -0.28 + Math.cos(a) * 0.19, y: Math.sin(a) * 0.35, z: 0, r: rose[0], g: rose[1], b: rose[2] });
+        }
+        f2.push(...samplePolylines([[[0.06, 0.36], [0.24, -0.36], [0.42, 0.36]]], 38, cream));
+        f2.push(...samplePolylines([
+            [[0.88, 0.36], [0.58, 0.36], [0.58, -0.36], [0.88, -0.36]],
+            [[0.58, 0.0], [0.82, 0.0]]
+        ], DRONE_COUNT - f2.length, gold));
+
+        // 3: Sparkling Diamond Ring
+        const f3 = [];
+        for (let i = 0; i < 100; i++) {
+            const a = (i / 100) * Math.PI * 2;
+            f3.push({ x: Math.cos(a) * 0.42, y: -0.14 + Math.sin(a) * 0.34, z: Math.sin(a) * 0.20, r: gold[0], g: gold[1], b: gold[2] });
+        }
+        f3.push(...samplePolylines([
+            [[-0.22, 0.36], [-0.12, 0.52], [0.12, 0.52], [0.22, 0.36], [0.0, 0.16], [-0.22, 0.36]],
+            [[-0.22, 0.36], [0.22, 0.36]],
+            [[-0.12, 0.52], [0.0, 0.16], [0.12, 0.52]]
+        ], DRONE_COUNT - 100, lilac));
+
+        // 4: Blooming 5-Petal Sakura
+        const f4 = [];
+        for (let i = 0; i < 124; i++) {
+            const a = (i / 124) * Math.PI * 2;
+            const r = 0.42 + 0.24 * Math.cos(a * 5.0);
+            f4.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, z: Math.sin(a * 5.0) * 0.10, r: rose[0], g: rose[1], b: rose[2] });
+        }
+        for (let i = 0; i < DRONE_COUNT - 124; i++) {
+            const a = (i / (DRONE_COUNT - 124)) * Math.PI * 2;
+            f4.push({ x: Math.cos(a) * 0.14, y: Math.sin(a) * 0.14, z: 0.06, r: gold[0], g: gold[1], b: gold[2] });
+        }
+
+        return [f0, f1, f2, f3, f4];
+    }
+
+    const DRONE_FORMATIONS = buildDroneFormations();
+    const drones = {
+        x: new Float32Array(DRONE_COUNT),
+        y: new Float32Array(DRONE_COUNT),
+        z: new Float32Array(DRONE_COUNT),
+        r: new Float32Array(DRONE_COUNT),
+        g: new Float32Array(DRONE_COUNT),
+        b: new Float32Array(DRONE_COUNT),
+        formIdx: 0,
+        timer: 0.0,
+        alpha: 1.0
+    };
+
+    for (let i = 0; i < DRONE_COUNT; i++) {
+        const f = DRONE_FORMATIONS[0][i];
+        drones.x[i] = f.x + (Math.random() - 0.5) * 0.4;
+        drones.y[i] = f.y + 0.35;
+        drones.z[i] = f.z;
+        drones.r[i] = f.r;
+        drones.g[i] = f.g;
+        drones.b[i] = f.b;
+    }
+
+    function nextDroneFormation() {
+        drones.formIdx = (drones.formIdx + 1) % DRONE_FORMATIONS.length;
+        drones.timer = 0.0;
+    }
+
+    function updateDrones(dt) {
+        const targetAlpha = game.droneShow ? 1.0 : 0.0;
+        drones.alpha += (targetAlpha - drones.alpha) * Math.min(1, dt * 4.0);
+        if (drones.alpha < 0.01) return 0;
+
+        const dDt = dt * Math.max(0.45, Math.min(1.4, game.speed + 0.2));
+        drones.timer += dDt;
+        if (drones.timer > 7.5) {
+            nextDroneFormation();
+        }
+
+        const form = DRONE_FORMATIONS[drones.formIdx];
+        const aspect = canvas.width / Math.max(1, canvas.height);
+        const rotY = Math.sin(game.animTime * 0.55) * 0.36;
+        const cosY = Math.cos(rotY);
+        const sinY = Math.sin(rotY);
+        const cx = 0.50;
+        const cy = 0.74;
+        const scale = 0.25;
+
+        for (let i = 0; i < DRONE_COUNT; i++) {
+            const tgt = form[i];
+            const lerpK = Math.min(1, dDt * (1.8 + (i % 7) * 0.14));
+            drones.x[i] += (tgt.x - drones.x[i]) * lerpK;
+            drones.y[i] += (tgt.y - drones.y[i]) * lerpK;
+            drones.z[i] += (tgt.z - drones.z[i]) * lerpK;
+            drones.r[i] += (tgt.r - drones.r[i]) * Math.min(1, dDt * 2.5);
+            drones.g[i] += (tgt.g - drones.g[i]) * Math.min(1, dDt * 2.5);
+            drones.b[i] += (tgt.b - drones.b[i]) * Math.min(1, dDt * 2.5);
+
+            // Subtle autonomous hover micro-bob
+            const bobY = Math.sin(game.time * 2.2 + i * 0.7) * 0.012;
+            const rx = drones.x[i] * cosY - drones.z[i] * sinY;
+            const rz = drones.x[i] * sinY + drones.z[i] * cosY;
+            const ry = drones.y[i] + bobY;
+
+            // Gentle 3D perspective projection
+            const persp = 1.0 / (1.0 - rz * 0.28);
+            const sx = cx + (rx * scale * persp) / aspect;
+            const sy = cy + ry * scale * persp;
+
+            const base = i * 7;
+            droneGpu[base] = sx;
+            droneGpu[base + 1] = sy;
+            droneGpu[base + 2] = drones.r[i];
+            droneGpu[base + 3] = drones.g[i];
+            droneGpu[base + 4] = drones.b[i];
+            droneGpu[base + 5] = drones.alpha * (0.68 + 0.18 * persp);
+            droneGpu[base + 6] = (5.4 + 1.8 * persp) * (1.0 + game.frictionHeat * 0.16);
+        }
+        return DRONE_COUNT;
+    }
+
     function addScore(pts) {
         game.score += pts;
         for (let i = LEVELS.length - 1; i >= 0; i--) {
@@ -1087,6 +1301,7 @@
                     showNote(LEVELS[i].note);
                     audio.chimeItem(5, true);
                     launchVolley(3); // Level-up firework celebration!
+                    nextDroneFormation();
                 }
                 break;
             }
@@ -1346,6 +1561,7 @@
                         showNote(VOUCHERS[(game.gifts - 1) % VOUCHERS.length]);
                         spawnFloatText(it.x, it.y, "搓開禮物 +" + bonus, true);
                         launchVolley(3);
+                        nextDroneFormation();
                     } else {
                         launchFirework(
                             Math.max(0.18, Math.min(0.82, it.x + (Math.random() - 0.5) * 0.16)),
@@ -1437,6 +1653,21 @@
             gl.bindBuffer(gl.ARRAY_BUFFER, pVbo);
             gl.bufferSubData(gl.ARRAY_BUFFER, 0, pPool.gpu.subarray(0, aliveP * 5));
             gl.drawArrays(gl.POINTS, 0, aliveP);
+            gl.disable(gl.BLEND);
+        }
+
+        // --- Pass 5: 3D Pastel Drone Light Show ---
+        const aliveDrones = updateDrones(dt);
+        if (aliveDrones > 0) {
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            gl.useProgram(fwProg);
+            gl.uniform1f(fwLoc.uDpr, dpr);
+            gl.uniform1f(fwLoc.uTime, game.time);
+            gl.bindVertexArray(droneVao);
+            gl.bindBuffer(gl.ARRAY_BUFFER, droneVbo);
+            gl.bufferSubData(gl.ARRAY_BUFFER, 0, droneGpu);
+            gl.drawArrays(gl.POINTS, 0, aliveDrones);
             gl.disable(gl.BLEND);
         }
 
