@@ -83,7 +83,9 @@
         time: 0.0,
         animTime: 0.0,
         noteCooldown: 0.0,
-        popRing: [0.5, 0.5, 1.0, 0.0]
+        popRing: [0.5, 0.5, 1.0, 0.0],
+        fwGlowPos: [0.5, 0.7, 0.0],    // xy = last burst UV, z = intensity
+        fwGlowCol: [0.90, 0.68, 0.72]  // rgb = soft pastel sky reflection tint
     };
 
     ctrlSpeed.addEventListener("input", () => {
@@ -349,6 +351,9 @@
     uniform vec4 uBunny;
     uniform vec4 uItems[6];
     uniform vec4 uPopRing;
+    uniform vec3 uFwGlowPos; // xy = burst UV, z = soft intensity
+    uniform vec3 uFwGlowCol; // rgb = soft pastel reflection color
+    uniform float uLevel;    // 0..4 level-up accessories
 
     float hash(vec2 p) {
         p = fract(p * vec2(123.34, 456.21));
@@ -473,6 +478,14 @@
         vec3 col = mix(coldFrost, warmCozy, smoothstep(0.04, 0.35, w));
         col = mix(col, vec3(0.55, 0.34, 0.36), smoothstep(0.28, 0.90, w) * 0.70);
 
+        // Soft ambient firework sky reflection across the frosted clouds
+        if (uFwGlowPos.z > 0.005) {
+            vec2 fc = uFwGlowPos.xy * aspect;
+            float fDist = length(p - fc);
+            float skyGlow = exp(-fDist * fDist * 4.2) * uFwGlowPos.z;
+            col += uFwGlowCol * skyGlow * (0.14 + frostTex * 0.10);
+        }
+
         if (uPopRing.z < 0.99) {
             vec2 pc = uPopRing.xy * aspect;
             float dist = length(p - pc);
@@ -568,14 +581,46 @@
         float softAura = exp(-max(dUnion, 0.0) * 12.0) * (0.06 + uFriction * 0.24);
         col += vec3(0.68, 0.40, 0.40) * softAura;
 
+        // Lv.4+ Gentle glowing warmth ribbon connecting Bear & Bunny when close
+        if (uLevel >= 3.0) {
+            vec2 pa = p - cBear;
+            vec2 ba = cBunny - cBear;
+            float hRib = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-5), 0.0, 1.0);
+            float dRib = length(pa - ba * hRib);
+            float ribMask = smoothstep(0.014 * mob, 0.003 * mob, dRib) * smoothstep(0.32, 0.14, length(ba));
+            col = mix(col, vec3(0.90, 0.72, 0.68), ribMask * 0.38);
+        }
+
+        // Firework top-rim reflection color on plushies
+        vec3 fwRimCol = uFwGlowCol * uFwGlowPos.z * 0.24;
+
         float bearMask = smoothstep(0.005, -0.003, dBear);
         if (bearMask > 0.001) {
             float shade = clamp(0.75 + lb.y * 2.8 - lb.x * 1.2, 0.65, 1.05);
             vec3 bearCol = vec3(0.78, 0.58, 0.50) * shade;
             float belly = smoothstep(0.038, 0.012, length(lb - vec2(0.0, -0.022)));
             bearCol = mix(bearCol, vec3(0.86, 0.72, 0.64), belly * 0.45);
+            // Soft firework ambient reflection on top of Bear's head
+            bearCol += fwRimCol * smoothstep(-0.01, 0.06, lb.y);
+            // Lv.2+ Cozy knitted pastel scarf
+            if (uLevel >= 1.0) {
+                float scarfBand = smoothstep(0.014, 0.007, abs(lb.y + 0.038)) * smoothstep(0.062, 0.048, abs(lb.x));
+                float scarfTail = smoothstep(0.010, 0.004, abs(lb.x - 0.022)) * step(lb.y, -0.034) * step(-0.064, lb.y);
+                bearCol = mix(bearCol, vec3(0.76, 0.42, 0.48), max(scarfBand, scarfTail) * 0.88);
+            }
             bearCol = drawFace(bearCol, lb, happyLevel, uBear.w, vec3(0.86, 0.52, 0.54));
             col = mix(col, bearCol, bearMask);
+        }
+
+        // Lv.4+ Tiny champagne-gold crown on Bear
+        if (uLevel >= 3.0) {
+            vec2 cr = lb - vec2(0.0, 0.072);
+            float baseC = sdBox(cr, vec2(0.022, 0.010));
+            float p1 = sdCircle(cr, vec2(-0.016, 0.012), 0.007);
+            float p2 = sdCircle(cr, vec2( 0.000, 0.016), 0.008);
+            float p3 = sdCircle(cr, vec2( 0.016, 0.012), 0.007);
+            float dCrown = min(baseC, min(p1, min(p2, p3)));
+            col = mix(col, vec3(0.90, 0.78, 0.56), smoothstep(0.004, -0.002, dCrown));
         }
 
         float bunnyMask = smoothstep(0.005, -0.003, dBunny);
@@ -584,8 +629,26 @@
             vec3 bunnyCol = vec3(0.84, 0.66, 0.70) * shade;
             float belly = smoothstep(0.036, 0.012, length(lr - vec2(0.0, -0.020)));
             bunnyCol = mix(bunnyCol, vec3(0.90, 0.79, 0.81), belly * 0.45);
+            // Soft firework ambient reflection on top of Bunny's head
+            bunnyCol += fwRimCol * smoothstep(-0.01, 0.06, lr.y);
+            // Lv.2+ Cozy butter-cream scarf
+            if (uLevel >= 1.0) {
+                float scarfBand = smoothstep(0.014, 0.007, abs(lr.y + 0.036)) * smoothstep(0.058, 0.045, abs(lr.x));
+                float scarfTail = smoothstep(0.010, 0.004, abs(lr.x + 0.020)) * step(lr.y, -0.032) * step(-0.062, lr.y);
+                bunnyCol = mix(bunnyCol, vec3(0.88, 0.76, 0.62), max(scarfBand, scarfTail) * 0.88);
+            }
             bunnyCol = drawFace(bunnyCol, lr, happyLevel, uBunny.w, vec3(0.88, 0.50, 0.58));
             col = mix(col, bunnyCol, bunnyMask);
+        }
+
+        // Lv.4+ Cute sakura ribbon bow on Bunny's ear
+        if (uLevel >= 3.0) {
+            vec2 bw = lr - vec2(0.026, 0.058);
+            float bowL = sdEllipse(bw, vec2(-0.013, 0.0), vec2(0.014, 0.009));
+            float bowR = sdEllipse(bw, vec2( 0.013, 0.0), vec2(0.014, 0.009));
+            float bowC = sdCircle(bw, vec2(0.0), 0.006);
+            float dBow = min(bowC, min(bowL, bowR));
+            col = mix(col, vec3(0.88, 0.54, 0.64), smoothstep(0.004, -0.002, dBow));
         }
 
         float contactSeam = exp(-abs(dBear - dBunny) * 28.0) * exp(-max(dBear, dBunny) * 22.0);
@@ -763,7 +826,10 @@
         uBear: gl.getUniformLocation(renderProg, "uBear"),
         uBunny: gl.getUniformLocation(renderProg, "uBunny"),
         uItems: gl.getUniformLocation(renderProg, "uItems"),
-        uPopRing: gl.getUniformLocation(renderProg, "uPopRing")
+        uPopRing: gl.getUniformLocation(renderProg, "uPopRing"),
+        uFwGlowPos: gl.getUniformLocation(renderProg, "uFwGlowPos"),
+        uFwGlowCol: gl.getUniformLocation(renderProg, "uFwGlowCol"),
+        uLevel: gl.getUniformLocation(renderProg, "uLevel")
     };
 
     const particleLoc = { uDpr: gl.getUniformLocation(particleProg, "uDpr") };
@@ -945,6 +1011,7 @@
         decay: new Float32Array(MAX_FW),
         size: new Float32Array(MAX_FW),
         isTrail: new Uint8Array(MAX_FW),
+        canSplit: new Uint8Array(MAX_FW),
         cursor: 0,
         gpu: new Float32Array(MAX_FW * 7) // x, y, r, g, b, life, size
     };
@@ -967,7 +1034,7 @@
     gl.vertexAttribPointer(3, 1, gl.FLOAT, false, fwStride, 24);
     gl.bindVertexArray(null);
 
-    function addFwSpark(x, y, vx, vy, col, life, decay, size, isTrail) {
+    function addFwSpark(x, y, vx, vy, col, life, decay, size, isTrail, canSplit) {
         const idx = fw.cursor;
         fw.cursor = (fw.cursor + 1) % MAX_FW;
         fw.x[idx] = x;
@@ -981,6 +1048,7 @@
         fw.decay[idx] = decay;
         fw.size[idx] = size;
         fw.isTrail[idx] = isTrail ? 1 : 0;
+        fw.canSplit[idx] = canSplit ? 1 : 0;
     }
 
     function launchFirework(targetX, targetY, pattern) {
@@ -1004,6 +1072,10 @@
         const aspect = canvas.width / Math.max(1, canvas.height);
         audio.fireworkBloom();
 
+        // Trigger soft ambient sky & plushie reflection
+        game.fwGlowPos = [x, y, 0.95];
+        game.fwGlowCol = [pal[0][0], pal[0][1], pal[0][2]];
+
         if (pattern === 3) {
             // Giant romantic heart-shaped firework burst
             const count = 96;
@@ -1012,46 +1084,43 @@
                 const hx = 16 * Math.pow(Math.sin(t), 3) * 0.024;
                 const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.024;
                 const jitter = 0.93 + Math.random() * 0.14;
-                addFwSpark(x, y, (hx * jitter) / aspect, hy * jitter, pal[0], 1.0, 0.38, 13.5, false);
+                addFwSpark(x, y, (hx * jitter) / aspect, hy * jitter, pal[0], 1.0, 0.38, 13.5, false, i % 8 === 0);
             }
-            // Inner glowing heart ring
             for (let i = 0; i < 42; i++) {
                 const t = (i / 42) * Math.PI * 2;
                 const hx = 16 * Math.pow(Math.sin(t), 3) * 0.013;
                 const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.013;
-                addFwSpark(x, y, hx / aspect, hy, pal[1], 0.96, 0.46, 10.5, false);
+                addFwSpark(x, y, hx / aspect, hy, pal[1], 0.96, 0.46, 10.5, false, false);
             }
         } else if (pattern === 1) {
-            // Grand dual-ring pastel peony firework
             const outer = 92;
             for (let i = 0; i < outer; i++) {
                 const ang = (i / outer) * Math.PI * 2 + (Math.random() - 0.5) * 0.05;
                 const spd = 0.44 + Math.random() * 0.08;
-                addFwSpark(x, y, (Math.cos(ang) * spd) / aspect, Math.sin(ang) * spd, pal[0], 1.0, 0.38, 13.5, false);
+                addFwSpark(x, y, (Math.cos(ang) * spd) / aspect, Math.sin(ang) * spd, pal[0], 1.0, 0.38, 13.5, false, i % 6 === 0);
             }
             const inner = 54;
             for (let i = 0; i < inner; i++) {
                 const ang = (i / inner) * Math.PI * 2;
                 const spd = 0.25 + Math.random() * 0.05;
-                addFwSpark(x, y, (Math.cos(ang) * spd) / aspect, Math.sin(ang) * spd, pal[1], 1.0, 0.44, 11.2, false);
+                addFwSpark(x, y, (Math.cos(ang) * spd) / aspect, Math.sin(ang) * spd, pal[1], 1.0, 0.44, 11.2, false, false);
             }
         } else if (pattern === 2) {
-            // Sweeping golden-rose drooping willow firework
+            // Sweeping golden-rose drooping willow with secondary stardust crackle
             const count = 115;
             for (let i = 0; i < count; i++) {
                 const ang = Math.random() * Math.PI * 2;
                 const spd = 0.16 + Math.random() * 0.38;
                 const col = i % 2 === 0 ? pal[1] : pal[0];
-                addFwSpark(x, y, (Math.cos(ang) * spd) / aspect, Math.sin(ang) * spd + 0.08, col, 1.0, 0.30, 12.2, false);
+                addFwSpark(x, y, (Math.cos(ang) * spd) / aspect, Math.sin(ang) * spd + 0.08, col, 1.0, 0.30, 12.2, false, i % 5 === 0);
             }
         } else {
-            // Huge lush chrysanthemum burst
             const count = 120;
             for (let i = 0; i < count; i++) {
                 const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.10;
                 const spd = 0.24 + Math.random() * 0.28;
                 const col = Math.random() < 0.65 ? pal[0] : pal[1];
-                addFwSpark(x, y, (Math.cos(ang) * spd) / aspect, Math.sin(ang) * spd, col, 1.0, 0.36, 13.0, false);
+                addFwSpark(x, y, (Math.cos(ang) * spd) / aspect, Math.sin(ang) * spd, col, 1.0, 0.36, 13.0, false, i % 7 === 0);
             }
         }
     }
@@ -1105,12 +1174,27 @@
                 fw.x[i] += fw.vx[i] * fwDt;
                 fw.y[i] += fw.vy[i] * fwDt;
 
+                // Secondary stardust sub-burst near end of spark arc!
+                if (fw.canSplit[i] && fw.life[i] < 0.34) {
+                    fw.canSplit[i] = 0;
+                    const aspect = canvas.width / Math.max(1, canvas.height);
+                    for (let s = 0; s < 5; s++) {
+                        const a = (s / 5) * Math.PI * 2 + Math.random() * 0.6;
+                        const sp = 0.05 + Math.random() * 0.05;
+                        addFwSpark(
+                            fw.x[i], fw.y[i],
+                            (Math.cos(a) * sp) / aspect, Math.sin(a) * sp,
+                            [0.95, 0.88, 0.76], 0.52, 1.25, 6.2, false, false
+                        );
+                    }
+                }
+
                 // Lush silky trailing arcs behind each spark
                 if (fw.life[i] > 0.18 && Math.random() < 0.58) {
                     addFwSpark(
                         fw.x[i], fw.y[i], 0, 0,
                         [fw.r[i], fw.g[i], fw.b[i]],
-                        fw.life[i] * 0.58, 1.55, fw.size[i] * 0.62, true
+                        fw.life[i] * 0.58, 1.55, fw.size[i] * 0.62, true, false
                     );
                 }
             } else {
@@ -1692,6 +1776,9 @@
         if (game.popRing[2] < 1.0) {
             game.popRing[2] = Math.min(1.0, game.popRing[2] + dt * 1.15);
         }
+        if (game.fwGlowPos[2] > 0.0) {
+            game.fwGlowPos[2] = Math.max(0.0, game.fwGlowPos[2] - dt * 0.95);
+        }
 
         const blinkA = (Math.sin(game.time * 0.85) > 0.97) ? 1.0 : 0.0;
         const blinkB = (Math.sin(game.time * 0.85 + 1.4) > 0.97) ? 1.0 : 0.0;
@@ -1736,6 +1823,9 @@
         gl.uniform4f(renderLoc.uBunny, bunny.x, bunny.y, 1.0, blinkB);
         gl.uniform4fv(renderLoc.uItems, itemUniformData);
         gl.uniform4fv(renderLoc.uPopRing, game.popRing);
+        gl.uniform3fv(renderLoc.uFwGlowPos, game.fwGlowPos);
+        gl.uniform3fv(renderLoc.uFwGlowCol, game.fwGlowCol);
+        gl.uniform1f(renderLoc.uLevel, game.levelIdx);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
         // --- Pass 3: Soft collectible particles ---
