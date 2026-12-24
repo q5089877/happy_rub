@@ -34,11 +34,11 @@
     const btnReset = document.getElementById("btn-reset");
 
     const LEVELS = [
-        { score: 0, title: "Lv.1 微涼搓手", note: "來回摩擦生熱，搓開冰霜小物就能放煙火給你看 ♥" },
-        { score: 160, title: "Lv.2 手心升溫", note: "手冰冰的嗎？來，老公幫你慢慢搓熱～" },
+        { score: 0, title: "Lv.1 微涼搓手", note: "美林，來回摩擦生熱，搓開冰霜小物就能放煙火跟無人機給你看 ♥" },
+        { score: 160, title: "Lv.2 手心升溫", note: "美林手冰冰的嗎？來，老公幫你慢慢搓熱～" },
         { score: 420, title: "Lv.3 暖意融冰", note: "摩擦出來的溫度，把今天的疲憊都融化掉" },
-        { score: 780, title: "Lv.4 熱情貼貼", note: "越搓越暖和，不管過多久都最愛跟你貼貼" },
-        { score: 1250, title: "Lv.5 專屬暖爐", note: "解鎖老公 24H 專屬暖爐！陪你看一輩子的煙火 ♥" }
+        { score: 780, title: "Lv.4 熱情貼貼", note: "越搓越暖和，不管過多久都最愛跟美林貼貼" },
+        { score: 1250, title: "Lv.5 專屬暖爐", note: "解鎖老公 24H 專屬暖爐！陪美林看一輩子的煙火 ♥" }
     ];
 
     const ITEM_WORDS = {
@@ -57,11 +57,11 @@
     ];
 
     const EXTRA_NOTES = [
-        "你手冰冰的時候，直接伸進我口袋搓熱吧",
+        "美林手冰冰的時候，直接伸進我口袋搓熱吧",
         "多磨蹭兩下，煩惱就跟著冰霜一起融化了",
-        "老婆是最可愛的，沒有之一",
+        "美林是最可愛的老婆，沒有之一",
         "累的時候就過來貼貼摩擦充電吧～",
-        "想看煙火隨時都能放給你看 ♥"
+        "美林想看煙火與無人機，隨時都能放給你看 ♥"
     ];
 
     const game = {
@@ -1120,8 +1120,8 @@
         return alive;
     }
 
-    // --- Pass 5: 3D Pastel Drone Light Show (5 Romantic Morphing Formations) ---
-    const DRONE_COUNT = 160;
+    // --- Pass 5: 3D Pastel Drone Light Show (Featuring 美林!) ---
+    const DRONE_COUNT = 320;
     const droneGpu = new Float32Array(DRONE_COUNT * 7);
     const droneVao = gl.createVertexArray();
     const droneVbo = gl.createBuffer();
@@ -1168,86 +1168,132 @@
         return pts;
     }
 
+    // Sample crisp Chinese text ("美林", "我愛美林") via offscreen 2D canvas
+    function sampleTextPoints(text, count, colA, colB, widthScale) {
+        const cw = 360;
+        const ch = 120;
+        const off = document.createElement("canvas");
+        off.width = cw;
+        off.height = ch;
+        const ctx = off.getContext("2d");
+        ctx.clearRect(0, 0, cw, ch);
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const fontSize = text.length <= 2 ? 86 : 64;
+        ctx.font = `700 ${fontSize}px "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif`;
+        ctx.fillText(text, cw / 2, ch / 2 + 4);
+
+        const img = ctx.getImageData(0, 0, cw, ch).data;
+        const raw = [];
+        const step = 3;
+        let minX = cw, maxX = 0, minY = ch, maxY = 0;
+
+        for (let y = 0; y < ch; y += step) {
+            for (let x = 0; x < cw; x += step) {
+                if (img[(y * cw + x) * 4 + 3] > 125) {
+                    raw.push([x, y]);
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+
+        const pts = [];
+        if (raw.length === 0) {
+            for (let i = 0; i < count; i++) {
+                pts.push({ x: 0, y: 0, z: 0, r: colA[0], g: colA[1], b: colA[2] });
+            }
+            return pts;
+        }
+
+        const spanX = Math.max(1, maxX - minX);
+        const spanY = Math.max(1, maxY - minY);
+        const midX = (minX + maxX) * 0.5;
+        const midY = (minY + maxY) * 0.5;
+        const norm = Math.max(spanX / widthScale, spanY / 0.85);
+
+        for (let i = 0; i < count; i++) {
+            const p = raw[Math.floor((i * raw.length) / count)];
+            const nx = (p[0] - midX) / norm;
+            const ny = -(p[1] - midY) / norm;
+            const tCol = Math.max(0, Math.min(1, (p[0] - minX) / spanX));
+            pts.push({
+                x: nx,
+                y: ny,
+                z: Math.sin(nx * 2.2) * 0.06,
+                r: colA[0] + (colB[0] - colA[0]) * tCol,
+                g: colA[1] + (colB[1] - colA[1]) * tCol,
+                b: colA[2] + (colB[2] - colA[2]) * tCol
+            });
+        }
+        return pts;
+    }
+
     function buildDroneFormations() {
-        const cream = [0.92, 0.86, 0.78];
-        const rose = [0.92, 0.60, 0.68];
-        const gold = [0.92, 0.78, 0.56];
-        const lilac = [0.80, 0.76, 0.92];
+        const cream = [0.95, 0.88, 0.80];
+        const rose = [0.94, 0.62, 0.70];
+        const gold = [0.94, 0.80, 0.58];
+        const lilac = [0.82, 0.78, 0.94];
 
-        // 0: "I ♥ U"
-        const f0 = [];
-        f0.push(...samplePolylines([
-            [[-0.86, 0.38], [-0.62, 0.38]],
-            [[-0.74, 0.38], [-0.74, -0.38]],
-            [[-0.86, -0.38], [-0.62, -0.38]]
-        ], 34, cream));
-        for (let i = 0; i < 76; i++) {
-            const t = (i / 76) * Math.PI * 2;
-            const hx = 16 * Math.pow(Math.sin(t), 3) * 0.025;
-            const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.025;
-            f0.push({ x: hx, y: hy + 0.04, z: Math.sin(t * 2) * 0.08, r: rose[0], g: rose[1], b: rose[2] });
-        }
-        f0.push(...samplePolylines([
-            [[0.58, 0.38], [0.58, -0.18], [0.64, -0.34], [0.74, -0.38], [0.84, -0.34], [0.90, -0.18], [0.90, 0.38]]
-        ], DRONE_COUNT - f0.length, cream));
-
-        // 1: 3D Double Heart
-        const f1 = [];
-        for (let i = 0; i < 104; i++) {
-            const t = (i / 104) * Math.PI * 2;
-            const hx = 16 * Math.pow(Math.sin(t), 3) * 0.044;
-            const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.044;
-            f1.push({ x: hx, y: hy + 0.04, z: Math.sin(t * 3) * 0.14, r: rose[0], g: rose[1], b: rose[2] });
-        }
-        for (let i = 0; i < DRONE_COUNT - 104; i++) {
-            const t = (i / (DRONE_COUNT - 104)) * Math.PI * 2;
-            const hx = 16 * Math.pow(Math.sin(t), 3) * 0.024;
-            const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.024;
-            f1.push({ x: hx, y: hy + 0.04, z: -Math.cos(t * 2) * 0.12, r: gold[0], g: gold[1], b: gold[2] });
+        // 0: "美林" framed by a soft pastel heart halo!
+        const f0 = sampleTextPoints("美林", 230, rose, gold, 1.35);
+        for (let i = 0; i < DRONE_COUNT - 230; i++) {
+            const t = (i / (DRONE_COUNT - 230)) * Math.PI * 2;
+            const hx = 16 * Math.pow(Math.sin(t), 3) * 0.062;
+            const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.052;
+            f0.push({ x: hx, y: hy + 0.06, z: -0.10, r: cream[0], g: cream[1], b: cream[2] });
         }
 
-        // 2: "LOVE"
+        // 1: "我愛美林"
+        const f1 = sampleTextPoints("我愛美林", DRONE_COUNT, cream, rose, 2.05);
+
+        // 2: 3D Double Heart
         const f2 = [];
-        f2.push(...samplePolylines([[[-0.95, 0.36], [-0.95, -0.36], [-0.62, -0.36]]], 34, gold));
-        for (let i = 0; i < 42; i++) {
-            const a = (i / 42) * Math.PI * 2;
-            f2.push({ x: -0.28 + Math.cos(a) * 0.19, y: Math.sin(a) * 0.35, z: 0, r: rose[0], g: rose[1], b: rose[2] });
+        for (let i = 0; i < 200; i++) {
+            const t = (i / 200) * Math.PI * 2;
+            const hx = 16 * Math.pow(Math.sin(t), 3) * 0.048;
+            const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.048;
+            f2.push({ x: hx, y: hy + 0.04, z: Math.sin(t * 3) * 0.14, r: rose[0], g: rose[1], b: rose[2] });
         }
-        f2.push(...samplePolylines([[[0.06, 0.36], [0.24, -0.36], [0.42, 0.36]]], 38, cream));
-        f2.push(...samplePolylines([
-            [[0.88, 0.36], [0.58, 0.36], [0.58, -0.36], [0.88, -0.36]],
-            [[0.58, 0.0], [0.82, 0.0]]
-        ], DRONE_COUNT - f2.length, gold));
+        for (let i = 0; i < DRONE_COUNT - 200; i++) {
+            const t = (i / (DRONE_COUNT - 200)) * Math.PI * 2;
+            const hx = 16 * Math.pow(Math.sin(t), 3) * 0.026;
+            const hy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.026;
+            f2.push({ x: hx, y: hy + 0.04, z: -Math.cos(t * 2) * 0.12, r: gold[0], g: gold[1], b: gold[2] });
+        }
 
         // 3: Sparkling Diamond Ring
         const f3 = [];
-        for (let i = 0; i < 100; i++) {
-            const a = (i / 100) * Math.PI * 2;
-            f3.push({ x: Math.cos(a) * 0.42, y: -0.14 + Math.sin(a) * 0.34, z: Math.sin(a) * 0.20, r: gold[0], g: gold[1], b: gold[2] });
+        for (let i = 0; i < 200; i++) {
+            const a = (i / 200) * Math.PI * 2;
+            f3.push({ x: Math.cos(a) * 0.44, y: -0.14 + Math.sin(a) * 0.36, z: Math.sin(a) * 0.20, r: gold[0], g: gold[1], b: gold[2] });
         }
         f3.push(...samplePolylines([
-            [[-0.22, 0.36], [-0.12, 0.52], [0.12, 0.52], [0.22, 0.36], [0.0, 0.16], [-0.22, 0.36]],
-            [[-0.22, 0.36], [0.22, 0.36]],
-            [[-0.12, 0.52], [0.0, 0.16], [0.12, 0.52]]
-        ], DRONE_COUNT - 100, lilac));
+            [[-0.24, 0.36], [-0.13, 0.54], [0.13, 0.54], [0.24, 0.36], [0.0, 0.16], [-0.24, 0.36]],
+            [[-0.24, 0.36], [0.24, 0.36]],
+            [[-0.13, 0.54], [0.0, 0.16], [0.13, 0.54]]
+        ], DRONE_COUNT - 200, lilac));
 
         // 4: Blooming 5-Petal Sakura
         const f4 = [];
-        for (let i = 0; i < 124; i++) {
-            const a = (i / 124) * Math.PI * 2;
-            const r = 0.42 + 0.24 * Math.cos(a * 5.0);
+        for (let i = 0; i < 245; i++) {
+            const a = (i / 245) * Math.PI * 2;
+            const r = 0.44 + 0.25 * Math.cos(a * 5.0);
             f4.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, z: Math.sin(a * 5.0) * 0.10, r: rose[0], g: rose[1], b: rose[2] });
         }
-        for (let i = 0; i < DRONE_COUNT - 124; i++) {
-            const a = (i / (DRONE_COUNT - 124)) * Math.PI * 2;
-            f4.push({ x: Math.cos(a) * 0.14, y: Math.sin(a) * 0.14, z: 0.06, r: gold[0], g: gold[1], b: gold[2] });
+        for (let i = 0; i < DRONE_COUNT - 245; i++) {
+            const a = (i / (DRONE_COUNT - 245)) * Math.PI * 2;
+            f4.push({ x: Math.cos(a) * 0.15, y: Math.sin(a) * 0.15, z: 0.06, r: gold[0], g: gold[1], b: gold[2] });
         }
 
         return [f0, f1, f2, f3, f4];
     }
 
     const DRONE_FORMATIONS = buildDroneFormations();
-    const DRONE_NAMES = ["I♥U", "雙心", "LOVE", "鑽戒", "櫻花"];
+    const DRONE_NAMES = ["美林", "我愛美林", "雙心", "鑽戒", "櫻花"];
     const drones = {
         x: new Float32Array(DRONE_COUNT),
         y: new Float32Array(DRONE_COUNT),
@@ -1327,7 +1373,7 @@
             droneGpu[base + 3] = drones.g[i];
             droneGpu[base + 4] = drones.b[i];
             droneGpu[base + 5] = drones.alpha;
-            droneGpu[base + 6] = (10.5 + 3.2 * persp) * (1.0 + game.frictionHeat * 0.14);
+            droneGpu[base + 6] = (8.2 + 2.4 * persp) * (1.0 + game.frictionHeat * 0.14);
         }
         return DRONE_COUNT;
     }
