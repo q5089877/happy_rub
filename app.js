@@ -32,6 +32,7 @@
     const btnConan = document.getElementById("btn-conan");
     const btnDrone = document.getElementById("btn-drone");
     const btnAudio = document.getElementById("btn-audio");
+    const btnStorm = document.getElementById("btn-storm");
     const btnReset = document.getElementById("btn-reset");
     const btnCollapse = document.getElementById("btn-collapse");
     const controlsPanel = document.getElementById("controls-panel");
@@ -105,15 +106,21 @@
         time: 0.0,
         animTime: 0.0,
         noteCooldown: 0.0,
-        hazardTimer: 4.5,
+        hazardTimer: 6.0,
+        stormActive: false,
+        stormTimer: 0.0,
+        stormIntensity: 0.0,
+        stormSpawnCd: 0.0,
+        stormBlocked: 0,
+        stormCooldown: 24.0,
         fwGlowPos: [0.5, 0.72, 0.0],
         fwGlowCol: [0.90, 0.68, 0.72]
     };
 
     const HAZARDS = {
-        1: { name: "小火苗", alert: "菜圃冒出小火苗 🔥 快點擊灑水滅火！", ok: "💦 滅火成功" },
-        2: { name: "貪吃蟲", alert: "貪吃小蟲來了 🐛 快點擊把牠趕跑！", ok: "✨ 驅蟲成功" },
-        3: { name: "寒流霜", alert: "寒流冰霜來襲 ❄️ 快點擊搓暖除霜！", ok: "♥ 除霜成功" }
+        1: { name: "小火苗", alert: "🔥 菜圃起火！快連點或來回滑動灑水滅火！", ok: "💦 滅火成功" },
+        2: { name: "貪吃蟲", alert: "🐛 貪吃蟲入侵！快連點／搓揉趕走牠！", ok: "✨ 驅蟲成功" },
+        3: { name: "寒流霜", alert: "❄️ 暴風雪結霜！快來回搓暖融冰！", ok: "♥ 融冰成功" }
     };
 
     ctrlSpeed.addEventListener("input", () => {
@@ -305,6 +312,10 @@
     uniform float uWaterBoost[6];
     // 0=none, 1=mini fire, 2=caterpillar bug, 3=frost cloud
     uniform float uHazards[6];
+    uniform float uHazardHp[6];
+    // Up to 6 falling storm hazards: xy = pos UV, z = type (1=fireball, 2=bug, 3=ice shard), w = active
+    uniform vec4 uMeteors[6];
+    uniform float uStorm;
     uniform vec3 uFwGlowPos;
     uniform vec3 uFwGlowCol;
 
@@ -450,40 +461,39 @@
         return col;
     }
 
-    // Draw cute garden disaster icon on top of a plot
-    vec3 drawHazard(vec3 col, vec2 q, float hType, float time) {
-        if (hType < 0.5) return col;
+    // Draw cute garden disaster icon scaled by remaining HP (shrinks as you rescue!)
+    vec3 drawHazard(vec3 col, vec2 q, float hType, float hp, float time) {
+        if (hType < 0.5 || hp <= 0.01) return col;
+        float sc = 0.55 + 0.55 * clamp(hp, 0.0, 1.0);
+        vec2 hq = q / sc;
         if (hType < 1.5) {
-            // 1: Flickering Cozy Mini Flame (乾旱小火苗)
-            vec2 fq = q - vec2(0.0, 0.22);
-            fq.x += sin(fq.y * 9.0 - time * 10.0) * 0.06;
+            vec2 fq = hq - vec2(0.0, 0.22);
+            fq.x += sin(fq.y * 9.0 - time * 11.0) * 0.07;
             fq.x /= clamp(1.1 - fq.y * 1.15, 0.25, 1.4);
-            float dOut = sdEllipse(fq, vec2(0.0), vec2(0.24, 0.34));
-            float dIn = sdEllipse(fq - vec2(0.0, -0.08), vec2(0.0), vec2(0.13, 0.20));
-            col = mix(col, vec3(0.92, 0.46, 0.28), smoothstep(0.05, -0.02, dOut));
-            col = mix(col, vec3(0.96, 0.82, 0.46), smoothstep(0.05, -0.02, dIn));
+            float dOut = sdEllipse(fq, vec2(0.0), vec2(0.26, 0.36));
+            float dIn = sdEllipse(fq - vec2(0.0, -0.08), vec2(0.0), vec2(0.14, 0.22));
+            col = mix(col, vec3(0.92, 0.44, 0.26), smoothstep(0.05, -0.02, dOut));
+            col = mix(col, vec3(0.96, 0.82, 0.44), smoothstep(0.05, -0.02, dIn));
         } else if (hType < 2.5) {
-            // 2: Wriggling Cute Caterpillar Bug (貪吃小毛蟲)
-            float w1 = sin(time * 7.0) * 0.06;
-            float w2 = sin(time * 7.0 + 1.5) * 0.06;
-            float w3 = sin(time * 7.0 + 3.0) * 0.06;
-            float b1 = sdCircle(q, vec2(-0.22, 0.20 + w1), 0.13);
-            float b2 = sdCircle(q, vec2( 0.00, 0.22 + w2), 0.14);
-            float b3 = sdCircle(q, vec2( 0.22, 0.20 + w3), 0.15);
-            float dBug = min(b1, min(b2, b3));
-            col = mix(col, vec3(0.68, 0.80, 0.40), smoothstep(0.04, -0.02, dBug));
-            // Cute tiny bug eye
-            float eye = sdCircle(q, vec2(0.27, 0.24 + w3), 0.04);
-            col = mix(col, vec3(0.22, 0.16, 0.18), smoothstep(0.02, -0.01, eye));
+            float w1 = sin(time * 9.0) * 0.07;
+            float w2 = sin(time * 9.0 + 1.5) * 0.07;
+            float w3 = sin(time * 9.0 + 3.0) * 0.07;
+            float b1 = sdCircle(hq, vec2(-0.22, 0.20 + w1), 0.13);
+            float b2 = sdCircle(hq, vec2( 0.00, 0.22 + w2), 0.14);
+            float b3 = sdCircle(hq, vec2( 0.22, 0.20 + w3), 0.15);
+            col = mix(col, vec3(0.68, 0.82, 0.38), smoothstep(0.04, -0.02, min(b1, min(b2, b3))));
+            col = mix(col, vec3(0.22, 0.16, 0.18), smoothstep(0.02, -0.01, sdCircle(hq, vec2(0.27, 0.24 + w3), 0.04)));
         } else {
-            // 3: Chilly Frost Cloud (寒流冰霜)
-            vec2 cq = q - vec2(0.0, 0.34 + sin(time * 3.0) * 0.04);
-            float c1 = sdCircle(cq, vec2(-0.20, -0.04), 0.18);
-            float c2 = sdCircle(cq, vec2( 0.20, -0.04), 0.17);
-            float c3 = sdCircle(cq, vec2( 0.00,  0.08), 0.22);
-            float dCloud = min(c1, min(c2, c3));
-            col = mix(col, vec3(0.64, 0.76, 0.90), smoothstep(0.05, -0.02, dCloud) * 0.92);
+            vec2 cq = hq - vec2(0.0, 0.34 + sin(time * 3.5) * 0.04);
+            float dCloud = min(sdCircle(cq, vec2(-0.20, -0.04), 0.18), min(sdCircle(cq, vec2(0.20, -0.04), 0.17), sdCircle(cq, vec2(0.0, 0.08), 0.22)));
+            col = mix(col, vec3(0.62, 0.78, 0.92), smoothstep(0.05, -0.02, dCloud) * 0.92);
         }
+        // Rescue progress bar right above the disaster
+        vec2 bp = q - vec2(0.0, 0.72);
+        float barBg = smoothstep(0.055, 0.02, abs(bp.y)) * step(abs(bp.x), 0.42);
+        float barFill = barBg * step(bp.x, -0.42 + hp * 0.84);
+        col = mix(col, vec3(0.18, 0.14, 0.16), barBg * 0.75);
+        col = mix(col, vec3(0.92, 0.50, 0.42), barFill * 0.92);
         return col;
     }
 
@@ -512,6 +522,14 @@
             vec2 fc = uFwGlowPos.xy * aspect;
             float skyGlow = exp(-dot(p - fc, p - fc) * 4.0) * uFwGlowPos.z;
             skyCol += uFwGlowCol * skyGlow * 0.20;
+        }
+
+        // Subtle storm mood tint + soft diagonal rain streaks during Super Storm Wave
+        if (uStorm > 0.01) {
+            skyCol = mix(skyCol, vec3(0.14, 0.15, 0.25), uStorm * 0.55);
+            vec2 rp = vec2(p.x * 26.0 + p.y * 8.0, p.y * 7.0 + uTime * 9.5);
+            float rain = smoothstep(0.92, 0.99, sin(rp.x * 3.14159)) * smoothstep(0.6, 0.95, fract(rp.y + hash(floor(vec2(rp.x, 0.0)))));
+            skyCol += vec3(0.55, 0.68, 0.84) * rain * uStorm * 0.25;
         }
 
         // Soft matte evening meadow ground
@@ -564,7 +582,26 @@
             // Draw the crop & any active disaster on this plot
             vec2 cropLocal = (q - vec2(0.0, -0.006 * mob)) / (0.095 * mob);
             col = drawCrop(col, cropLocal, pl.z, pl.w, uTime + float(i));
-            col = drawHazard(col, cropLocal, haz, uTime + float(i));
+            col = drawHazard(col, cropLocal, haz, uHazardHp[i], uTime + float(i));
+        }
+
+        // --- Falling Storm Hazards (Tap/Swipe in mid-air to intercept!) ---
+        for (int i = 0; i < 6; i++) {
+            vec4 m = uMeteors[i];
+            if (m.w < 0.5) continue;
+            vec2 mc = m.xy * aspect;
+            vec2 mq = (p - mc) / (0.044 * mob);
+            float dOrb = length(mq) - 0.68;
+            // Glowing falling tail above projectile
+            float tail = sdEllipse(mq - vec2(0.0, 0.75), vec2(0.0), vec2(0.32, 0.85));
+            vec3 mCol = m.z < 1.5 ? vec3(0.94, 0.48, 0.30)
+                : (m.z < 2.5 ? vec3(0.74, 0.84, 0.42) : vec3(0.60, 0.82, 0.96));
+            col = mix(col, mCol, smoothstep(0.25, -0.15, tail) * 0.35);
+            col = mix(col, mCol, smoothstep(0.15, -0.10, dOrb) * 0.92);
+            col = mix(col, vec3(0.96, 0.92, 0.84), smoothstep(0.32, 0.05, length(mq)) * 0.75);
+            // Pulsing target ring inviting a tap/swipe!
+            float tRing = exp(-pow((length(mq) - (0.95 + 0.15 * sin(uTime * 8.0))) * 6.0, 2.0));
+            col = mix(col, mCol, tRing * 0.55);
         }
 
         // --- Cute Gardener Bear & Bunny ---
@@ -754,6 +791,9 @@
         uPlots: gl.getUniformLocation(renderProg, "uPlots"),
         uWaterBoost: gl.getUniformLocation(renderProg, "uWaterBoost"),
         uHazards: gl.getUniformLocation(renderProg, "uHazards"),
+        uHazardHp: gl.getUniformLocation(renderProg, "uHazardHp"),
+        uMeteors: gl.getUniformLocation(renderProg, "uMeteors"),
+        uStorm: gl.getUniformLocation(renderProg, "uStorm"),
         uFwGlowPos: gl.getUniformLocation(renderProg, "uFwGlowPos"),
         uFwGlowCol: gl.getUniformLocation(renderProg, "uFwGlowCol")
     };
@@ -784,11 +824,32 @@
         growth: 0.25 + idx * 0.14,
         water: 0.0,
         hazard: 0,
+        hazardHp: 0.0,
         hazardAge: 0.0
     }));
     const plotUniform = new Float32Array(24);
     const waterUniform = new Float32Array(6);
     const hazardUniform = new Float32Array(6);
+    const hazardHpUniform = new Float32Array(6);
+
+    // Falling storm projectiles to intercept in mid-air!
+    const MAX_METEORS = 6;
+    const meteors = Array.from({ length: MAX_METEORS }, () => ({
+        active: false, x: 0.5, y: 1.0, vy: -0.2, type: 1, targetIdx: 0
+    }));
+    const meteorUniform = new Float32Array(MAX_METEORS * 4);
+
+    function startStormWave() {
+        if (game.stormActive) return;
+        game.stormActive = true;
+        game.stormTimer = 11.0;
+        game.stormSpawnCd = 0.25;
+        game.stormBlocked = 0;
+        audio.chimeAlert();
+        showNote("⚡ 大災害防衛戰開始！快在空中攔截火球與冰雹守護菜園！");
+    }
+
+    btnStorm.addEventListener("click", startStormWave);
 
     const bear = { x: 0.42, y: 0.36, tx: 0.42, ty: 0.36 };
     const bunny = { x: 0.58, y: 0.36, tx: 0.58, ty: 0.36 };
@@ -1225,22 +1286,36 @@
         bunny.tx = Math.min(0.90, pl.x + 0.055);
         bunny.ty = pl.y + 0.04;
 
-        // Priority 1: Rescue active disaster!
+        // Priority 1: Interactive Multi-Tap / Rub Rescue!
         if (pl.hazard > 0) {
             const hInfo = HAZARDS[pl.hazard];
             const hKind = pl.hazard;
-            pl.hazard = 0;
-            pl.hazardAge = 0;
+            const dmg = isClick ? 0.42 : 0.24; // 3 quick taps or quick back-and-forth rub clears it!
+            pl.hazardHp = Math.max(0, pl.hazardHp - dmg);
             pl.water = 1.0;
-            if (pl.type > 0) pl.growth = Math.min(1.0, pl.growth + 0.22);
+            emitGardenParticles(pl.x, pl.y + 0.03, isClick ? 7 : 4, hKind === 1 ? 0 : (hKind === 3 ? 2 : 1));
+
+            if (pl.hazardHp > 0.01) {
+                audio.chimeWater();
+                if (isClick) spawnFloatText(pl.x, pl.y + 0.06, hKind === 1 ? "💦 滅火中!" : (hKind === 3 ? "♥ 搓暖中!" : "✨ 驅蟲中!"), false);
+                return;
+            }
+
+            // Fully rescued!
+            const speedBonus = pl.hazardAge < 4.5 ? 25 : 0;
+            pl.hazard = 0;
+            pl.hazardHp = 0;
+            pl.hazardAge = 0;
+            if (pl.type > 0) pl.growth = Math.min(1.0, pl.growth + 0.28);
 
             game.rescued++;
             game.joyTimer = 1.0;
-            addScore(50);
+            const totalPts = 55 + speedBonus;
+            addScore(totalPts);
 
-            emitGardenParticles(pl.x, pl.y + 0.03, 10, hKind === 1 ? 0 : (hKind === 3 ? 2 : 1));
+            emitGardenParticles(pl.x, pl.y + 0.03, 12, 2);
             audio.chimeRescue();
-            spawnFloatText(pl.x, pl.y + 0.07, hInfo.ok + " +50", true);
+            spawnFloatText(pl.x, pl.y + 0.07, (speedBonus ? "極速" : "") + hInfo.ok + " +" + totalPts, true);
 
             if (game.rescued % 3 === 0) {
                 game.gifts++;
@@ -1330,14 +1405,37 @@
         };
     }
 
+    function tryInterceptMeteor(uvX, uvY) {
+        const aspect = canvas.width / Math.max(1, canvas.height);
+        const mob = Math.min(1.0, Math.max(0.60, aspect));
+        for (const m of meteors) {
+            if (!m.active) continue;
+            const d = Math.hypot((uvX - m.x) * aspect, uvY - m.y);
+            if (d < 0.085 * mob) {
+                m.active = false;
+                game.rescued++;
+                game.stormBlocked++;
+                game.joyTimer = 1.0;
+                addScore(45);
+                emitGardenParticles(m.x, m.y, 10, m.type === 1 ? 0 : 1);
+                audio.chimeRescue();
+                spawnFloatText(m.x, m.y, "⚡ 空中攔截 +45!", true);
+                const fwPat = Math.random() < 0.45 ? (4 + Math.floor(Math.random() * 3)) : undefined;
+                launchFirework(m.x, Math.min(0.84, Math.max(0.60, m.y + 0.05)), fwPat);
+                return true;
+            }
+        }
+        return false;
+    }
+
     canvas.addEventListener("pointerdown", (e) => {
         pointerDown = true;
         const uv = toUv(e.clientX, e.clientY);
+        if (tryInterceptMeteor(uv.x, uv.y)) return;
         const pl = findPlotAt(uv.x, uv.y);
         if (pl) {
             interactWithPlot(pl, true);
         } else if (uv.y > 0.54) {
-            // Tapping the night sky launches a firework right where she tapped!
             const pat = Math.random() < 0.30 ? (4 + Math.floor(Math.random() * 3)) : undefined;
             launchFirework(uv.x, Math.min(0.86, Math.max(0.60, uv.y)), pat);
         } else {
@@ -1349,8 +1447,9 @@
     canvas.addEventListener("pointermove", (e) => {
         if (!pointerDown) return;
         const uv = toUv(e.clientX, e.clientY);
+        tryInterceptMeteor(uv.x, uv.y);
         const now = performance.now();
-        if (now - lastWaterTime > 120) {
+        if (now - lastWaterTime > 105) {
             const pl = findPlotAt(uv.x, uv.y);
             if (pl) {
                 lastWaterTime = now;
@@ -1364,12 +1463,15 @@
 
     function resetGame() {
         game.score = 0; game.harvested = 0; game.rescued = 0; game.gifts = 0;
-        game.combo = 0; game.levelIdx = 0; game.hazardTimer = 5.0;
+        game.combo = 0; game.levelIdx = 0; game.hazardTimer = 6.0;
+        game.stormActive = false; game.stormTimer = 0; game.stormCooldown = 24.0;
+        meteors.forEach(m => { m.active = false; });
         plots.forEach((pl, i) => {
             pl.type = (i % 5) + 1;
             pl.growth = 0.2 + i * 0.12;
             pl.water = 0.3;
             pl.hazard = 0;
+            pl.hazardHp = 0;
             pl.hazardAge = 0;
         });
         showNote(LEVELS[0].note);
@@ -1398,24 +1500,81 @@
         }
         if (game.fwGlowPos[2] > 0) game.fwGlowPos[2] = Math.max(0, game.fwGlowPos[2] - dt * 0.95);
 
-        // Random cozy garden disaster spawner (max 2 active at once)
-        game.hazardTimer -= dt * Math.max(0.5, game.speed);
-        if (game.hazardTimer <= 0) {
-            game.hazardTimer = 7.5 + Math.random() * 4.5;
-            const activeCount = plots.filter(p => p.hazard > 0).length;
-            if (activeCount < 2) {
-                const candidates = plots.filter(p => p.type > 0 && p.hazard === 0);
-                if (candidates.length > 0) {
-                    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-                    chosen.hazard = 1 + Math.floor(Math.random() * 3); // 1=fire, 2=bug, 3=frost
-                    chosen.hazardAge = 0;
+        // --- Super Storm Defense Wave (Falling Hazards + Grand Victory Bonus!) ---
+        game.stormIntensity += ((game.stormActive ? 1.0 : 0.0) - game.stormIntensity) * Math.min(1, dt * 3.0);
+        if (game.stormActive) {
+            game.stormTimer -= dt;
+            game.stormSpawnCd -= dt * Math.max(0.6, game.speed);
+            if (game.stormSpawnCd <= 0 && game.stormTimer > 1.5) {
+                game.stormSpawnCd = 1.25;
+                const slot = meteors.find(m => !m.active);
+                if (slot) {
+                    const targetIdx = Math.floor(Math.random() * 6);
+                    slot.active = true;
+                    slot.targetIdx = targetIdx;
+                    slot.x = plots[targetIdx].x + (Math.random() - 0.5) * 0.08;
+                    slot.y = 0.96;
+                    slot.vy = -(0.16 + Math.random() * 0.07);
+                    slot.type = 1 + Math.floor(Math.random() * 3);
+                }
+            }
+            if (game.stormTimer <= 0) {
+                game.stormActive = false;
+                game.stormCooldown = 26.0;
+                // Storm cleared! Instant full-garden ripen + grand Conan/Pastel finale!
+                plots.forEach(p => { if (p.type > 0 && p.hazard === 0) p.growth = 1.0; });
+                addScore(150);
+                game.gifts++;
+                showNote(`🎉 守護菜園成功！攔截 ${game.stormBlocked} 次災害，全田瞬間大豐收 + 彩蛋券 ♥`);
+                launchConanShow();
+                nextDroneFormation();
+            }
+        } else {
+            game.stormCooldown -= dt * Math.max(0.5, game.speed);
+            if (game.stormCooldown <= 0) startStormWave();
+        }
+
+        // Update falling meteors
+        meteorUniform.fill(0);
+        for (let i = 0; i < MAX_METEORS; i++) {
+            const m = meteors[i];
+            if (!m.active) continue;
+            m.y += m.vy * dt * Math.max(0.55, game.speed);
+            const targetPlot = plots[m.targetIdx];
+            if (m.y <= targetPlot.y + 0.02) {
+                m.active = false;
+                if (targetPlot.hazard === 0) {
+                    targetPlot.hazard = m.type;
+                    targetPlot.hazardHp = 1.0;
+                    targetPlot.hazardAge = 0;
                     audio.chimeAlert();
-                    showNote(HAZARDS[chosen.hazard].alert);
+                }
+            }
+            meteorUniform[i * 4] = m.x;
+            meteorUniform[i * 4 + 1] = m.y;
+            meteorUniform[i * 4 + 2] = m.type;
+            meteorUniform[i * 4 + 3] = m.active ? 1.0 : 0.0;
+        }
+
+        // Regular single-plot disaster outside storm
+        if (!game.stormActive) {
+            game.hazardTimer -= dt * Math.max(0.5, game.speed);
+            if (game.hazardTimer <= 0) {
+                game.hazardTimer = 9.0 + Math.random() * 5.0;
+                if (plots.filter(p => p.hazard > 0).length < 2) {
+                    const candidates = plots.filter(p => p.type > 0 && p.hazard === 0);
+                    if (candidates.length > 0) {
+                        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+                        chosen.hazard = 1 + Math.floor(Math.random() * 3);
+                        chosen.hazardHp = 1.0;
+                        chosen.hazardAge = 0;
+                        audio.chimeAlert();
+                        showNote(HAZARDS[chosen.hazard].alert);
+                    }
                 }
             }
         }
 
-        // Grow crops smoothly (paused on plots currently experiencing a disaster)
         for (let i = 0; i < 6; i++) {
             const pl = plots[i];
             if (pl.hazard > 0) {
@@ -1432,14 +1591,15 @@
             plotUniform[i * 4 + 3] = pl.growth;
             waterUniform[i] = pl.water;
             hazardUniform[i] = pl.hazard;
+            hazardHpUniform[i] = pl.hazardHp;
         }
 
-        // Auto-farm helper (gives player 2.5s to rescue disasters first!)
+        // Auto-farm helper (gives player 4s to rescue disasters manually first!)
         if (game.autoPlay && !pointerDown) {
             autoTimer += dt * game.speed;
             if (autoTimer > 1.35) {
                 autoTimer = 0;
-                let pick = plots.find(p => p.hazard > 0 && p.hazardAge > 2.5)
+                let pick = plots.find(p => p.hazard > 0 && p.hazardAge > 4.0)
                     || plots.find(p => p.type > 0 && p.hazard === 0 && p.growth >= 1.0)
                     || plots.find(p => p.type === 0)
                     || plots.find(p => p.hazard === 0);
@@ -1471,6 +1631,9 @@
         gl.uniform4fv(renderLoc.uPlots, plotUniform);
         gl.uniform1fv(renderLoc.uWaterBoost, waterUniform);
         gl.uniform1fv(renderLoc.uHazards, hazardUniform);
+        gl.uniform1fv(renderLoc.uHazardHp, hazardHpUniform);
+        gl.uniform4fv(renderLoc.uMeteors, meteorUniform);
+        gl.uniform1f(renderLoc.uStorm, game.stormIntensity);
         gl.uniform3fv(renderLoc.uFwGlowPos, game.fwGlowPos);
         gl.uniform3fv(renderLoc.uFwGlowCol, game.fwGlowCol);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
