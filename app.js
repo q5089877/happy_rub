@@ -64,10 +64,10 @@
     ];
 
     const ITEM_WORDS = {
-        1: ["搓暖愛心 ♥", "熱呼呼貼貼", "心動融化"],
-        2: ["搓亮星星 ★", "暖心許願 ★", "星光融冰"],
-        3: ["搓開小花 ✿", "暖陽花開 ✿", "溫柔綻放"],
-        4: ["暖暖晚安 ☾", "月光升溫 ☾", "好夢融冰"]
+        1: ["接住愛心 ♥", "暖暖貼貼", "心動接住"],
+        2: ["接住星星 ★", "許個願 ★", "幸運星 +1"],
+        3: ["接住小花 ✿", "送你一朵花 ✿", "暖陽花開"],
+        4: ["接住月亮 ☾", "晚安好夢 ☾", "月光抱抱"]
     };
 
     const VOUCHERS = [
@@ -565,14 +565,6 @@
             col = mix(col, shellCol, fill * (0.62 - melt * 0.22));
             col = mix(col, shownIcon, iconMask * (0.48 + melt * 0.45));
             col = mix(col, mix(vec3(0.62, 0.68, 0.78), vec3(0.86, 0.68, 0.64), melt), rim * 0.55);
-
-            if (melt > 0.03) {
-                vec2 rp = p - ic;
-                float ang = fract(atan(rp.y, rp.x) / 6.2831853 + 0.25);
-                float arcDist = abs(length(rp) - (r + 0.008));
-                float arcMask = smoothstep(0.0045, 0.0015, arcDist) * step(ang, melt);
-                col = mix(col, vec3(0.86, 0.64, 0.58), arcMask * 0.85);
-            }
         }
 
         // --- Cute Rubbing Plushies ---
@@ -911,8 +903,8 @@
 
     const quadVao = gl.createVertexArray();
 
-    const bear = { x: 0.45, y: 0.50, px: 0.45, py: 0.50 };
-    const bunny = { x: 0.55, y: 0.50, px: 0.55, py: 0.50 };
+    const bear = { x: 0.45, y: 0.32, px: 0.45, py: 0.32 };
+    const bunny = { x: 0.55, y: 0.32, px: 0.55, py: 0.32 };
 
     // --- Frosted Collectibles ---
     const MAX_ITEMS = 6;
@@ -921,21 +913,18 @@
     const TYPE_POOL = [2, 3, 4, 1, 5, 3, 2, 4, 1, 5];
     let spawnSeq = 0;
 
-    function spawnItem(index) {
+    function spawnItem(index, stagger) {
         const type = TYPE_POOL[(spawnSeq++ + Math.floor(Math.random() * 2)) % TYPE_POOL.length];
-        const angle = (index / MAX_ITEMS) * Math.PI * 2 + (Math.random() - 0.5) * 0.6;
-        const radX = 0.16 + Math.random() * 0.18;
-        const radY = 0.14 + Math.random() * 0.18;
         items[index] = {
-            x: Math.max(0.14, Math.min(0.86, 0.5 + Math.cos(angle) * radX)),
-            y: Math.max(0.20, Math.min(0.80, 0.5 + Math.sin(angle) * radY)),
-            vx: (Math.random() - 0.5) * 0.010,
-            vy: (Math.random() - 0.5) * 0.010,
+            x: 0.14 + Math.random() * 0.72,
+            y: stagger ? (0.45 + (index / MAX_ITEMS) * 0.65) : (1.04 + Math.random() * 0.22),
+            vy: -(0.11 + Math.random() * 0.06),
+            swayPhase: Math.random() * Math.PI * 2,
             type,
-            melt: 0.0
+            melt: 1.0
         };
     }
-    for (let i = 0; i < MAX_ITEMS; i++) spawnItem(i);
+    for (let i = 0; i < MAX_ITEMS; i++) spawnItem(i, true);
 
     // --- Pass 3 Particle Pool (Steam, Flowers, Stars, Petals, Hearts) ---
     const MAX_P = 320;
@@ -1637,11 +1626,11 @@
         game.warmth = 0.18;
         game.frictionHeat = 0;
         bear.x = 0.45;
-        bear.y = 0.50;
+        bear.y = 0.32;
         bunny.x = 0.55;
-        bunny.y = 0.50;
+        bunny.y = 0.32;
         clearWarmth();
-        for (let i = 0; i < MAX_ITEMS; i++) spawnItem(i);
+        for (let i = 0; i < MAX_ITEMS; i++) spawnItem(i, true);
         showNote(LEVELS[0].note);
         launchFirework(0.5, 0.72, 3);
     }
@@ -1769,31 +1758,30 @@
                 other.y += dy * dt * 2.2;
             }
         } else if (game.autoPlay) {
+            // Auto-catch: track the lowest falling item still catchable!
             let targetItem = items[0];
-            let bestScore = -99;
+            let lowestY = 99;
             for (let i = 0; i < MAX_ITEMS; i++) {
                 const it = items[i];
-                const d = Math.hypot((it.x - bear.x) * aspect, it.y - bear.y);
-                const priority = it.melt * 2.0 - d;
-                if (priority > bestScore) {
-                    bestScore = priority;
+                if (it.y > 0.16 && it.y < lowestY) {
+                    lowestY = it.y;
                     targetItem = it;
                 }
             }
 
             const gx = targetItem ? targetItem.x : 0.5;
-            const gy = targetItem ? targetItem.y : 0.5;
+            const gy = targetItem ? Math.max(0.24, Math.min(0.46, targetItem.y - 0.02)) : 0.32;
 
-            const rubOsc = Math.sin(game.animTime * 4.6) * 0.040;
+            const rubOsc = Math.sin(game.animTime * 4.6) * 0.036;
             const targetBearX = gx - 0.044 / aspect + rubOsc / aspect;
-            const targetBearY = gy + Math.cos(game.animTime * 4.6) * 0.022;
+            const targetBearY = gy + Math.cos(game.animTime * 4.6) * 0.016;
             const targetBunnyX = gx + 0.044 / aspect - rubOsc / aspect;
-            const targetBunnyY = gy - Math.cos(game.animTime * 4.6) * 0.022;
+            const targetBunnyY = gy - Math.cos(game.animTime * 4.6) * 0.016;
 
-            bear.x += (targetBearX - bear.x) * Math.min(1, sDt * 2.4);
-            bear.y += (targetBearY - bear.y) * Math.min(1, sDt * 2.4);
-            bunny.x += (targetBunnyX - bunny.x) * Math.min(1, sDt * 2.4);
-            bunny.y += (targetBunnyY - bunny.y) * Math.min(1, sDt * 2.4);
+            bear.x += (targetBearX - bear.x) * Math.min(1, sDt * 3.4);
+            bear.y += (targetBearY - bear.y) * Math.min(1, sDt * 3.4);
+            bunny.x += (targetBunnyX - bunny.x) * Math.min(1, sDt * 3.4);
+            bunny.y += (targetBunnyY - bunny.y) * Math.min(1, sDt * 3.4);
         }
 
         const sepX = (bunny.x - bear.x) * aspect;
@@ -1841,80 +1829,81 @@
 
         let burstX = 0, burstY = 0, burstPow = 0;
 
+        const mobCatch = Math.min(1.0, Math.max(0.62, aspect));
+        const catchRad = (0.115 + game.warmth * 0.025) * mobCatch;
+
         itemUniformData.fill(0);
         for (let i = 0; i < MAX_ITEMS; i++) {
             const it = items[i];
-            it.x += it.vx * sDt;
-            it.y += (it.vy + Math.sin(game.animTime * 1.3 + i) * 0.005) * sDt;
+            it.y += it.vy * sDt;
+            it.x += Math.sin(game.animTime * 1.6 + it.swayPhase) * 0.028 * sDt;
+            it.x = Math.max(0.08, Math.min(0.92, it.x));
 
-            if (it.x < 0.08 || it.x > 0.92) it.vx *= -1;
-            if (it.y < 0.16 || it.y > 0.84) it.vy *= -1;
+            // Respawn at top if it falls past the bottom
+            if (it.y < -0.05) {
+                spawnItem(i, false);
+            }
 
             const dMid = Math.hypot((it.x - midX) * aspect, it.y - midY);
             const dA = Math.hypot((it.x - bear.x) * aspect, it.y - bear.y);
             const dB = Math.hypot((it.x - bunny.x) * aspect, it.y - bunny.y);
             const dMin = Math.min(dMid, Math.min(dA, dB));
 
-            if (dMin < 0.145 && game.frictionHeat > 0.10) {
-                const proximity = 1.0 - dMin / 0.145;
-                it.melt += dt * (0.45 + game.frictionHeat * 1.35) * (0.5 + proximity);
+            if (dMin < catchRad) {
+                const isGift = it.type === 5;
+                game.melted++;
+                game.combo = Math.min(10, game.combo + 1);
+                game.comboTimer = 5.5;
+                game.joyTimer = 1.0;
 
-                if (it.melt >= 1.0) {
-                    const isGift = it.type === 5;
-                    game.melted++;
-                    game.combo = Math.min(8, game.combo + 1);
-                    game.comboTimer = 6.0;
-                    game.joyTimer = 1.0;
+                const heatMult = 1.0 + game.warmth * 0.5;
+                const bonus = Math.round(((isGift ? 60 : 25) + (game.combo - 1) * 8) * heatMult);
+                addScore(bonus);
+                game.warmth = Math.min(1.0, game.warmth + 0.14);
 
-                    const bonus = (isGift ? 60 : 30) + (game.combo - 1) * 10;
-                    addScore(bonus);
-                    game.warmth = Math.min(1.0, game.warmth + 0.16);
+                burstX = it.x;
+                burstY = it.y;
+                burstPow = isGift ? 0.44 : 0.28;
+                game.popRing = [it.x, it.y, 0.0, it.type];
 
-                    burstX = it.x;
-                    burstY = it.y;
-                    burstPow = isGift ? 0.44 : 0.30;
-                    game.popRing = [it.x, it.y, 0.0, it.type];
+                const prefMap = { 1: 2, 2: 0, 3: 4, 4: 3, 5: 0 };
+                emitBouquet(it.x, it.y, isGift ? 14 : 8, isGift ? 1.3 : 0.95, prefMap[it.type]);
+                audio.chimeItem(game.combo, isGift);
 
-                    const prefMap = { 1: 2, 2: 0, 3: 4, 4: 3, 5: 0 };
-                    emitBouquet(it.x, it.y, isGift ? 14 : 8, isGift ? 1.3 : 0.95, prefMap[it.type]);
-                    audio.chimeItem(game.combo, isGift);
-
-                    // Launch pastel fireworks in the sky whenever an item melts!
-                    if (isGift) {
-                        game.gifts++;
-                        showNote(VOUCHERS[(game.gifts - 1) % VOUCHERS.length]);
-                        spawnFloatText(it.x, it.y, "搓開禮物 +" + bonus, true);
-                        launchVolley(3);
-                        nextDroneFormation();
-                    } else {
-                        launchFirework(
-                            Math.max(0.18, Math.min(0.82, it.x + (Math.random() - 0.5) * 0.16)),
-                            Math.max(0.55, Math.min(0.84, it.y + 0.18)),
-                            it.type === 1 ? 3 : undefined
-                        );
-                        const list = ITEM_WORDS[it.type] || ITEM_WORDS[1];
-                        const word = list[Math.floor(Math.random() * list.length)];
-                        const label = game.combo >= 2
-                            ? word + " x" + game.combo + " (+" + bonus + ")"
-                            : word + " +" + bonus;
-                        spawnFloatText(it.x, it.y, label, false);
-                        if (game.noteCooldown <= 0 && game.melted % 3 === 0) {
-                            game.noteCooldown = 7.0;
-                            showNote(EXTRA_NOTES[Math.floor(Math.random() * EXTRA_NOTES.length)]);
-                        }
+                if (isGift) {
+                    game.gifts++;
+                    showNote(VOUCHERS[(game.gifts - 1) % VOUCHERS.length]);
+                    spawnFloatText(it.x, it.y, "接住禮物 +" + bonus, true);
+                    launchVolley(3);
+                    nextDroneFormation();
+                } else {
+                    // Occasionally surprise with a Conan firework!
+                    const fwPat = Math.random() < 0.22 ? (4 + Math.floor(Math.random() * 3)) : (it.type === 1 ? 3 : undefined);
+                    launchFirework(
+                        Math.max(0.18, Math.min(0.82, it.x + (Math.random() - 0.5) * 0.14)),
+                        Math.max(0.58, Math.min(0.84, 0.62 + Math.random() * 0.20)),
+                        fwPat
+                    );
+                    const list = ITEM_WORDS[it.type] || ITEM_WORDS[1];
+                    const word = list[Math.floor(Math.random() * list.length)];
+                    const label = game.combo >= 2
+                        ? word + " x" + game.combo + " (+" + bonus + ")"
+                        : word + " +" + bonus;
+                    spawnFloatText(it.x, it.y, label, false);
+                    if (game.noteCooldown <= 0 && game.melted % 4 === 0) {
+                        game.noteCooldown = 7.0;
+                        showNote(EXTRA_NOTES[Math.floor(Math.random() * EXTRA_NOTES.length)]);
                     }
-
-                    spawnItem(i);
                 }
-            } else {
-                it.melt = Math.max(0.0, it.melt - dt * 0.08);
+
+                spawnItem(i, false);
             }
 
             const base = i * 4;
             itemUniformData[base] = it.x;
             itemUniformData[base + 1] = it.y;
             itemUniformData[base + 2] = it.type;
-            itemUniformData[base + 3] = it.melt;
+            itemUniformData[base + 3] = 1.0;
         }
 
         if (game.popRing[2] < 1.0) {
