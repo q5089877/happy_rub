@@ -113,8 +113,17 @@
     });
 
     btnDrone.addEventListener("click", () => {
-        game.droneShow = !game.droneShow;
-        btnDrone.classList.toggle("active", game.droneShow);
+        if (!game.droneShow) {
+            game.droneShow = true;
+            drones.formIdx = 0;
+            drones.timer = 0.0;
+        } else if (drones.formIdx < DRONE_FORMATIONS.length - 1) {
+            drones.formIdx++;
+            drones.timer = 0.0;
+        } else {
+            game.droneShow = false;
+        }
+        updateDroneBtn();
     });
 
     // --- Soft Friction Rustle + Music-Box + Gentle Distant Firework Audio ---
@@ -698,10 +707,32 @@
         fragColor = vec4(col, clamp(alpha, 0.0, 0.85));
     }`;
 
+    // --- Pass 5: Crisp Soft-LED Drone Shader (clearly visible without harsh glare) ---
+    const DRONE_FS = `#version 300 es
+    precision highp float;
+
+    in vec3 vColor;
+    in float vLife;
+    in float vTwinkle;
+    out vec4 fragColor;
+
+    void main() {
+        vec2 d = gl_PointCoord - 0.5;
+        float r = length(d);
+        if (r > 0.5) discard;
+
+        float ledCore = smoothstep(0.22, 0.08, r);
+        float ledHalo = exp(-dot(d, d) * 9.5) * 0.65;
+        float alpha = clamp((ledCore * 0.95 + ledHalo) * vLife * vTwinkle, 0.0, 0.95);
+        vec3 col = mix(vColor, vec3(0.96, 0.93, 0.90), ledCore * 0.45);
+        fragColor = vec4(col, alpha);
+    }`;
+
     const simProg = createProgram(QUAD_VS, SIM_FS);
     const renderProg = createProgram(QUAD_VS, RENDER_FS);
     const particleProg = createProgram(PARTICLE_VS, PARTICLE_FS);
     const fwProg = createProgram(FW_VS, FW_FS);
+    const droneProg = createProgram(FW_VS, DRONE_FS);
 
     const simLoc = {
         uPrev: gl.getUniformLocation(simProg, "uPrev"),
@@ -729,6 +760,10 @@
     const fwLoc = {
         uDpr: gl.getUniformLocation(fwProg, "uDpr"),
         uTime: gl.getUniformLocation(fwProg, "uTime")
+    };
+    const droneLoc = {
+        uDpr: gl.getUniformLocation(droneProg, "uDpr"),
+        uTime: gl.getUniformLocation(droneProg, "uTime")
     };
 
     let simW = 384;
@@ -1212,6 +1247,7 @@
     }
 
     const DRONE_FORMATIONS = buildDroneFormations();
+    const DRONE_NAMES = ["I♥U", "雙心", "LOVE", "鑽戒", "櫻花"];
     const drones = {
         x: new Float32Array(DRONE_COUNT),
         y: new Float32Array(DRONE_COUNT),
@@ -1223,6 +1259,11 @@
         timer: 0.0,
         alpha: 1.0
     };
+
+    function updateDroneBtn() {
+        btnDrone.classList.toggle("active", game.droneShow);
+        btnDrone.textContent = game.droneShow ? ("無人機:" + DRONE_NAMES[drones.formIdx]) : "無人機:關";
+    }
 
     for (let i = 0; i < DRONE_COUNT; i++) {
         const f = DRONE_FORMATIONS[0][i];
@@ -1237,6 +1278,7 @@
     function nextDroneFormation() {
         drones.formIdx = (drones.formIdx + 1) % DRONE_FORMATIONS.length;
         drones.timer = 0.0;
+        updateDroneBtn();
     }
 
     function updateDrones(dt) {
@@ -1252,16 +1294,16 @@
 
         const form = DRONE_FORMATIONS[drones.formIdx];
         const aspect = canvas.width / Math.max(1, canvas.height);
-        const rotY = Math.sin(game.animTime * 0.55) * 0.36;
+        const rotY = Math.sin(game.animTime * 0.55) * 0.32;
         const cosY = Math.cos(rotY);
         const sinY = Math.sin(rotY);
         const cx = 0.50;
-        const cy = 0.74;
-        const scale = 0.25;
+        const cy = 0.73;
+        const scale = Math.min(0.34, 0.36 * aspect);
 
         for (let i = 0; i < DRONE_COUNT; i++) {
             const tgt = form[i];
-            const lerpK = Math.min(1, dDt * (1.8 + (i % 7) * 0.14));
+            const lerpK = Math.min(1, dDt * (2.0 + (i % 7) * 0.14));
             drones.x[i] += (tgt.x - drones.x[i]) * lerpK;
             drones.y[i] += (tgt.y - drones.y[i]) * lerpK;
             drones.z[i] += (tgt.z - drones.z[i]) * lerpK;
@@ -1269,13 +1311,11 @@
             drones.g[i] += (tgt.g - drones.g[i]) * Math.min(1, dDt * 2.5);
             drones.b[i] += (tgt.b - drones.b[i]) * Math.min(1, dDt * 2.5);
 
-            // Subtle autonomous hover micro-bob
-            const bobY = Math.sin(game.time * 2.2 + i * 0.7) * 0.012;
+            const bobY = Math.sin(game.time * 2.2 + i * 0.7) * 0.010;
             const rx = drones.x[i] * cosY - drones.z[i] * sinY;
             const rz = drones.x[i] * sinY + drones.z[i] * cosY;
             const ry = drones.y[i] + bobY;
 
-            // Gentle 3D perspective projection
             const persp = 1.0 / (1.0 - rz * 0.28);
             const sx = cx + (rx * scale * persp) / aspect;
             const sy = cy + ry * scale * persp;
@@ -1286,8 +1326,8 @@
             droneGpu[base + 2] = drones.r[i];
             droneGpu[base + 3] = drones.g[i];
             droneGpu[base + 4] = drones.b[i];
-            droneGpu[base + 5] = drones.alpha * (0.68 + 0.18 * persp);
-            droneGpu[base + 6] = (5.4 + 1.8 * persp) * (1.0 + game.frictionHeat * 0.16);
+            droneGpu[base + 5] = drones.alpha;
+            droneGpu[base + 6] = (10.5 + 3.2 * persp) * (1.0 + game.frictionHeat * 0.14);
         }
         return DRONE_COUNT;
     }
@@ -1661,9 +1701,9 @@
         if (aliveDrones > 0) {
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-            gl.useProgram(fwProg);
-            gl.uniform1f(fwLoc.uDpr, dpr);
-            gl.uniform1f(fwLoc.uTime, game.time);
+            gl.useProgram(droneProg);
+            gl.uniform1f(droneLoc.uDpr, dpr);
+            gl.uniform1f(droneLoc.uTime, game.time);
             gl.bindVertexArray(droneVao);
             gl.bindBuffer(gl.ARRAY_BUFFER, droneVbo);
             gl.bufferSubData(gl.ARRAY_BUFFER, 0, droneGpu);
