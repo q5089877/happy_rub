@@ -347,7 +347,7 @@ input[type="range"] {
         white-space: nowrap;
     }
     .bottom-left {
-        bottom: 8px;
+        bottom: calc(8px + env(safe-area-inset-bottom, 0px));
         left: 8px;
         right: 8px;
         width: auto;
@@ -366,9 +366,12 @@ input[type="range"] {
         gap: 4px;
     }
     .btn {
-        font-size: 10px;
+        font-size: 11px;
         padding: 6px 2px;
         border-radius: 8px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .tip {
         display: none;

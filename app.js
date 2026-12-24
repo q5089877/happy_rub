@@ -244,7 +244,7 @@
             audio.chimeItem(1, false);
         }
         btnAudio.classList.toggle("active", game.audioEnabled);
-        btnAudio.textContent = game.audioEnabled ? "音效: 開" : "音效: 關";
+        btnAudio.textContent = game.audioEnabled ? "音效:開" : "音效:關";
     });
 
     // --- WebGL2 shader helpers ---
@@ -487,13 +487,16 @@
             col = mix(col, ringCol, ring * 0.52);
         }
 
+        // Portrait-aware scale so characters & items have plenty of room on phones
+        float mob = clamp(uRes.x / max(uRes.y, 1.0), 0.62, 1.0);
+
         // --- Frosted Collectibles ---
         for (int i = 0; i < 6; i++) {
             vec4 it = uItems[i];
             if (it.z < 0.5) continue;
             vec2 ic = it.xy * aspect;
             float melt = clamp(it.w, 0.0, 1.0);
-            float r = 0.042 * (1.0 + melt * 0.10 + 0.025 * sin(uTime * 2.2 + float(i)));
+            float r = 0.042 * mob * (1.0 + melt * 0.10 + 0.025 * sin(uTime * 2.2 + float(i)));
 
             float dBubble = length(p - ic) - r;
             float fill = smoothstep(0.006, -0.004, dBubble);
@@ -549,17 +552,17 @@
         float sqA = 1.0 + rubVib;
         float sqB = 1.0 - rubVib;
 
-        vec2 lb = p - cBear;
+        vec2 lb = (p - cBear) / mob;
         float bearBody = sdEllipse(lb, vec2(0.0), vec2(0.072 * sqA, 0.066 / sqA));
         float bearEarL = sdCircle(lb, vec2(-0.048, 0.052), 0.023);
         float bearEarR = sdCircle(lb, vec2( 0.048, 0.052), 0.023);
-        float dBear = smin(bearBody, min(bearEarL, bearEarR), 0.012);
+        float dBear = smin(bearBody, min(bearEarL, bearEarR), 0.012) * mob;
 
-        vec2 lr = p - cBunny;
+        vec2 lr = (p - cBunny) / mob;
         float bunnyBody = sdEllipse(lr, vec2(0.0), vec2(0.068 * sqB, 0.064 / sqB));
         float bunnyEarL = sdEllipse(lr, vec2(-0.026, 0.072), vec2(0.017, 0.040));
         float bunnyEarR = sdEllipse(lr, vec2( 0.026, 0.072), vec2(0.017, 0.040));
-        float dBunny = smin(bunnyBody, min(bunnyEarL, bunnyEarR), 0.010);
+        float dBunny = smin(bunnyBody, min(bunnyEarL, bunnyEarR), 0.010) * mob;
 
         float dUnion = smin(dBear, dBunny, 0.036);
         float softAura = exp(-max(dUnion, 0.0) * 12.0) * (0.06 + uFriction * 0.24);
@@ -1315,7 +1318,7 @@
 
     function updateDroneBtn() {
         btnDrone.classList.toggle("active", game.droneShow);
-        btnDrone.textContent = game.droneShow ? ("無人機:" + DRONE_NAMES[drones.formIdx]) : "無人機:關";
+        btnDrone.textContent = game.droneShow ? DRONE_NAMES[drones.formIdx] : "無人機:關";
     }
 
     for (let i = 0; i < DRONE_COUNT; i++) {
