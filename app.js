@@ -34,13 +34,32 @@
     const btnReset = document.getElementById("btn-reset");
     const btnCollapse = document.getElementById("btn-collapse");
     const controlsPanel = document.getElementById("controls-panel");
+    const elTitleText = document.querySelector(".title span:first-child");
+
+    // --- 1/1 Wedding Anniversary Detection (supports ?anniversary=1 preview) ---
+    const nowDate = new Date();
+    const params = new URLSearchParams(window.location.search);
+    const isAnniversary = (nowDate.getMonth() === 0 && nowDate.getDate() === 1) || params.get("anniversary") === "1";
+    const daysToAnniv = (nowDate.getMonth() === 11 && nowDate.getDate() >= 20) ? (32 - nowDate.getDate()) : 0;
+
+    if (isAnniversary && elTitleText) {
+        elTitleText.textContent = "1/1 結婚紀念日 ♥ 美林";
+    }
 
     const LEVELS = [
-        { score: 0, title: "Lv.1 微涼搓手", note: "美林，來回摩擦生熱，搓開冰霜小物就能放煙火跟無人機給你看 ♥" },
+        {
+            score: 0,
+            title: isAnniversary ? "Lv.1 紀念日快樂" : "Lv.1 微涼搓手",
+            note: isAnniversary
+                ? "1/1 結婚紀念日快樂，美林！謝謝你嫁給我，今年也要一直貼貼 ♥"
+                : (daysToAnniv > 0
+                    ? `再過 ${daysToAnniv} 天就是 1/1 結婚紀念日囉，先幫美林搓暖手心 ♥`
+                    : "美林，來回摩擦生熱，搓開冰霜小物就能放煙火跟無人機給你看 ♥")
+        },
         { score: 160, title: "Lv.2 手心升溫", note: "美林手冰冰的嗎？來，老公幫你慢慢搓熱～" },
-        { score: 420, title: "Lv.3 暖意融冰", note: "摩擦出來的溫度，把今天的疲憊都融化掉" },
-        { score: 780, title: "Lv.4 熱情貼貼", note: "越搓越暖和，不管過多久都最愛跟美林貼貼" },
-        { score: 1250, title: "Lv.5 專屬暖爐", note: "解鎖老公 24H 專屬暖爐！陪美林看一輩子的煙火 ♥" }
+        { score: 420, title: "Lv.3 暖意融冰", note: "從 1/1 開始的每一天，都想把美林捧在手心搓暖" },
+        { score: 780, title: "Lv.4 熱情貼貼", note: "越搓越暖和，不管過幾個 1/1 都最愛跟美林貼貼" },
+        { score: 1250, title: "Lv.5 專屬暖爐", note: "解鎖老公 24H 專屬暖爐！陪美林看一輩子的 1/1 煙火 ♥" }
     ];
 
     const ITEM_WORDS = {
@@ -51,6 +70,7 @@
     };
 
     const VOUCHERS = [
+        "搓開彩蛋券：1/1 紀念日大餐老公全包 ♥",
         "搓開彩蛋券：老公肩頸按摩 10 分鐘",
         "搓開彩蛋券：隨時指定宵夜點餐一次",
         "搓開彩蛋券：專屬暖手寶 24 小時服務",
@@ -60,7 +80,7 @@
 
     const EXTRA_NOTES = [
         "美林手冰冰的時候，直接伸進我口袋搓熱吧",
-        "多磨蹭兩下，煩惱就跟著冰霜一起融化了",
+        "謝謝你在 1/1 成為我的老婆，餘生請多指教 ♥",
         "美林是最可愛的老婆，沒有之一",
         "累的時候就過來貼貼摩擦充電吧～",
         "美林想看煙火與無人機，隨時都能放給你看 ♥"
@@ -1383,11 +1403,16 @@
             f4.push({ x: Math.cos(a) * 0.15, y: Math.sin(a) * 0.15, z: 0.06, r: gold[0], g: gold[1], b: gold[2] });
         }
 
-        return [f0, f1, f2, f3, f4];
+        // 5: "1/1 ♥ 美林" Wedding Anniversary Formation
+        const f5 = sampleTextPoints("1/1 ♥ 美林", DRONE_COUNT, gold, rose, 2.25);
+
+        return isAnniversary ? [f5, f0, f1, f3, f2, f4] : [f0, f5, f1, f2, f3, f4];
     }
 
     const DRONE_FORMATIONS = buildDroneFormations();
-    const DRONE_NAMES = ["美林", "我愛美林", "雙心", "鑽戒", "櫻花"];
+    const DRONE_NAMES = isAnniversary
+        ? ["1/1美林", "美林", "我愛美林", "鑽戒", "雙心", "櫻花"]
+        : ["美林", "1/1美林", "我愛美林", "雙心", "鑽戒", "櫻花"];
     const drones = {
         x: new Float32Array(DRONE_COUNT),
         y: new Float32Array(DRONE_COUNT),
@@ -1565,8 +1590,14 @@
     canvas.addEventListener("pointerup", stopDrag);
     canvas.addEventListener("pointercancel", stopDrag);
 
-    // Launch a welcoming soft firework shortly after load!
-    setTimeout(() => launchFirework(0.52, 0.74, 3), 650);
+    // Launch welcoming firework(s) & initial note shortly after load!
+    showNote(LEVELS[0].note);
+    updateDroneBtn();
+    if (isAnniversary) {
+        setTimeout(() => launchVolley(5), 550);
+    } else {
+        setTimeout(() => launchFirework(0.52, 0.74, 3), 650);
+    }
 
     let prevMidX = 0.5;
     let prevMidY = 0.5;
