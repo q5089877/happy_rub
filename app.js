@@ -19,7 +19,7 @@
     const elLevel = document.getElementById("val-level");
     const elScore = document.getElementById("val-score");
     const elHarvest = document.getElementById("val-harvest");
-    const elTemp = document.getElementById("val-temp");
+    const elRescue = document.getElementById("val-rescue");
     const elGifts = document.getElementById("val-gifts");
     const elBar = document.getElementById("warmth-bar");
     const elNoteBox = document.getElementById("love-note");
@@ -96,6 +96,7 @@
         audioEnabled: false,
         score: 0,
         harvested: 0,
+        rescued: 0,
         gifts: 0,
         combo: 0,
         comboTimer: 0.0,
@@ -104,8 +105,15 @@
         time: 0.0,
         animTime: 0.0,
         noteCooldown: 0.0,
+        hazardTimer: 4.5,
         fwGlowPos: [0.5, 0.72, 0.0],
         fwGlowCol: [0.90, 0.68, 0.72]
+    };
+
+    const HAZARDS = {
+        1: { name: "小火苗", alert: "菜圃冒出小火苗 🔥 快點擊灑水滅火！", ok: "💦 滅火成功" },
+        2: { name: "貪吃蟲", alert: "貪吃小蟲來了 🐛 快點擊把牠趕跑！", ok: "✨ 驅蟲成功" },
+        3: { name: "寒流霜", alert: "寒流冰霜來襲 ❄️ 快點擊搓暖除霜！", ok: "♥ 除霜成功" }
     };
 
     ctrlSpeed.addEventListener("input", () => {
@@ -193,6 +201,15 @@
         },
         chimePlant() { this.playNote(329.63, 0, 0.032); },
         chimeWater() { this.playNote(493.88, 0, 0.022); },
+        chimeAlert() {
+            this.playNote(392.0, 0.0, 0.030);
+            this.playNote(329.63, 0.11, 0.028);
+        },
+        chimeRescue() {
+            this.playNote(523.25, 0.0, 0.042);
+            this.playNote(659.25, 0.08, 0.040);
+            this.playNote(783.99, 0.16, 0.038);
+        },
         chimeHarvest(combo, isBonus) {
             const idx = Math.min(this.scale.length - 1, Math.max(0, combo - 1));
             const base = this.scale[idx];
@@ -286,6 +303,8 @@
     // 6 garden plots: xy = center UV, z = cropType (0=empty, 1..5), w = growth (0..1, >=1 ripe!)
     uniform vec4 uPlots[6];
     uniform float uWaterBoost[6];
+    // 0=none, 1=mini fire, 2=caterpillar bug, 3=frost cloud
+    uniform float uHazards[6];
     uniform vec3 uFwGlowPos;
     uniform vec3 uFwGlowCol;
 
@@ -431,6 +450,43 @@
         return col;
     }
 
+    // Draw cute garden disaster icon on top of a plot
+    vec3 drawHazard(vec3 col, vec2 q, float hType, float time) {
+        if (hType < 0.5) return col;
+        if (hType < 1.5) {
+            // 1: Flickering Cozy Mini Flame (乾旱小火苗)
+            vec2 fq = q - vec2(0.0, 0.22);
+            fq.x += sin(fq.y * 9.0 - time * 10.0) * 0.06;
+            fq.x /= clamp(1.1 - fq.y * 1.15, 0.25, 1.4);
+            float dOut = sdEllipse(fq, vec2(0.0), vec2(0.24, 0.34));
+            float dIn = sdEllipse(fq - vec2(0.0, -0.08), vec2(0.0), vec2(0.13, 0.20));
+            col = mix(col, vec3(0.92, 0.46, 0.28), smoothstep(0.05, -0.02, dOut));
+            col = mix(col, vec3(0.96, 0.82, 0.46), smoothstep(0.05, -0.02, dIn));
+        } else if (hType < 2.5) {
+            // 2: Wriggling Cute Caterpillar Bug (貪吃小毛蟲)
+            float w1 = sin(time * 7.0) * 0.06;
+            float w2 = sin(time * 7.0 + 1.5) * 0.06;
+            float w3 = sin(time * 7.0 + 3.0) * 0.06;
+            float b1 = sdCircle(q, vec2(-0.22, 0.20 + w1), 0.13);
+            float b2 = sdCircle(q, vec2( 0.00, 0.22 + w2), 0.14);
+            float b3 = sdCircle(q, vec2( 0.22, 0.20 + w3), 0.15);
+            float dBug = min(b1, min(b2, b3));
+            col = mix(col, vec3(0.68, 0.80, 0.40), smoothstep(0.04, -0.02, dBug));
+            // Cute tiny bug eye
+            float eye = sdCircle(q, vec2(0.27, 0.24 + w3), 0.04);
+            col = mix(col, vec3(0.22, 0.16, 0.18), smoothstep(0.02, -0.01, eye));
+        } else {
+            // 3: Chilly Frost Cloud (寒流冰霜)
+            vec2 cq = q - vec2(0.0, 0.34 + sin(time * 3.0) * 0.04);
+            float c1 = sdCircle(cq, vec2(-0.20, -0.04), 0.18);
+            float c2 = sdCircle(cq, vec2( 0.20, -0.04), 0.17);
+            float c3 = sdCircle(cq, vec2( 0.00,  0.08), 0.22);
+            float dCloud = min(c1, min(c2, c3));
+            col = mix(col, vec3(0.64, 0.76, 0.90), smoothstep(0.05, -0.02, dCloud) * 0.92);
+        }
+        return col;
+    }
+
     void main() {
         vec2 aspect = vec2(uRes.x / max(uRes.y, 1.0), 1.0);
         vec2 p = vUv * aspect;
@@ -475,9 +531,17 @@
             float dSoil = sdBox(q, plotHalf) - 0.014 * mob;
 
             vec3 frameCol = vec3(0.38, 0.30, 0.26);
+            float haz = uHazards[i];
+            if (haz > 0.5) {
+                // Gentle pulsing rescue alert border around affected plot
+                float pulse = 0.5 + 0.5 * sin(uTime * 6.5);
+                vec3 alertCol = haz < 1.5 ? vec3(0.90, 0.46, 0.34)
+                    : (haz < 2.5 ? vec3(0.76, 0.82, 0.42) : vec3(0.58, 0.76, 0.92));
+                frameCol = mix(frameCol, alertCol, 0.45 + 0.40 * pulse);
+            }
             // Soil darkens slightly into rich moist cocoa when watered!
             float wet = clamp(uWaterBoost[i], 0.0, 1.0);
-            vec3 drySoil = vec3(0.30, 0.23, 0.20);
+            vec3 drySoil = haz > 2.5 ? vec3(0.28, 0.32, 0.38) : vec3(0.30, 0.23, 0.20);
             vec3 wetSoil = vec3(0.24, 0.18, 0.18);
             vec3 soilCol = mix(drySoil, wetSoil, wet) + noise(p * 90.0) * 0.02;
 
@@ -497,9 +561,10 @@
                 col = mix(col, vec3(0.60, 0.78, 0.56), barFill * 0.9);
             }
 
-            // Draw the crop growing out of the soil!
+            // Draw the crop & any active disaster on this plot
             vec2 cropLocal = (q - vec2(0.0, -0.006 * mob)) / (0.095 * mob);
             col = drawCrop(col, cropLocal, pl.z, pl.w, uTime + float(i));
+            col = drawHazard(col, cropLocal, haz, uTime + float(i));
         }
 
         // --- Cute Gardener Bear & Bunny ---
@@ -688,6 +753,7 @@
         uBunny: gl.getUniformLocation(renderProg, "uBunny"),
         uPlots: gl.getUniformLocation(renderProg, "uPlots"),
         uWaterBoost: gl.getUniformLocation(renderProg, "uWaterBoost"),
+        uHazards: gl.getUniformLocation(renderProg, "uHazards"),
         uFwGlowPos: gl.getUniformLocation(renderProg, "uFwGlowPos"),
         uFwGlowCol: gl.getUniformLocation(renderProg, "uFwGlowCol")
     };
@@ -716,10 +782,13 @@
         x, y,
         type: (idx % 5) + 1,
         growth: 0.25 + idx * 0.14,
-        water: 0.0
+        water: 0.0,
+        hazard: 0,
+        hazardAge: 0.0
     }));
     const plotUniform = new Float32Array(24);
     const waterUniform = new Float32Array(6);
+    const hazardUniform = new Float32Array(6);
 
     const bear = { x: 0.42, y: 0.36, tx: 0.42, ty: 0.36 };
     const bunny = { x: 0.58, y: 0.36, tx: 0.58, ty: 0.36 };
@@ -1151,11 +1220,39 @@
 
     let nextCropSeq = 1;
     function interactWithPlot(pl, isClick) {
-        // Send Bear & Bunny happily toward this plot!
         bear.tx = Math.max(0.10, pl.x - 0.055);
         bear.ty = pl.y + 0.04;
         bunny.tx = Math.min(0.90, pl.x + 0.055);
         bunny.ty = pl.y + 0.04;
+
+        // Priority 1: Rescue active disaster!
+        if (pl.hazard > 0) {
+            const hInfo = HAZARDS[pl.hazard];
+            const hKind = pl.hazard;
+            pl.hazard = 0;
+            pl.hazardAge = 0;
+            pl.water = 1.0;
+            if (pl.type > 0) pl.growth = Math.min(1.0, pl.growth + 0.22);
+
+            game.rescued++;
+            game.joyTimer = 1.0;
+            addScore(50);
+
+            emitGardenParticles(pl.x, pl.y + 0.03, 10, hKind === 1 ? 0 : (hKind === 3 ? 2 : 1));
+            audio.chimeRescue();
+            spawnFloatText(pl.x, pl.y + 0.07, hInfo.ok + " +50", true);
+
+            if (game.rescued % 3 === 0) {
+                game.gifts++;
+                showNote(VOUCHERS[(game.gifts - 1) % VOUCHERS.length]);
+                launchVolley(3);
+                nextDroneFormation();
+            } else {
+                const fwPat = Math.random() < 0.45 ? (4 + Math.floor(Math.random() * 3)) : undefined;
+                launchFirework(pl.x, 0.68 + Math.random() * 0.16, fwPat);
+            }
+            return;
+        }
 
         if (pl.type === 0) {
             // Plant a new cute crop!
@@ -1266,9 +1363,15 @@
     canvas.addEventListener("pointercancel", () => { pointerDown = false; });
 
     function resetGame() {
-        game.score = 0; game.harvested = 0; game.gifts = 0;
-        game.combo = 0; game.levelIdx = 0;
-        plots.forEach((pl, i) => { pl.type = (i % 5) + 1; pl.growth = 0.2 + i * 0.12; pl.water = 0.3; });
+        game.score = 0; game.harvested = 0; game.rescued = 0; game.gifts = 0;
+        game.combo = 0; game.levelIdx = 0; game.hazardTimer = 5.0;
+        plots.forEach((pl, i) => {
+            pl.type = (i % 5) + 1;
+            pl.growth = 0.2 + i * 0.12;
+            pl.water = 0.3;
+            pl.hazard = 0;
+            pl.hazardAge = 0;
+        });
         showNote(LEVELS[0].note);
         launchFirework(0.5, 0.72, 3);
     }
@@ -1295,33 +1398,51 @@
         }
         if (game.fwGlowPos[2] > 0) game.fwGlowPos[2] = Math.max(0, game.fwGlowPos[2] - dt * 0.95);
 
-        // Grow crops smoothly
-        let wateredCount = 0;
+        // Random cozy garden disaster spawner (max 2 active at once)
+        game.hazardTimer -= dt * Math.max(0.5, game.speed);
+        if (game.hazardTimer <= 0) {
+            game.hazardTimer = 7.5 + Math.random() * 4.5;
+            const activeCount = plots.filter(p => p.hazard > 0).length;
+            if (activeCount < 2) {
+                const candidates = plots.filter(p => p.type > 0 && p.hazard === 0);
+                if (candidates.length > 0) {
+                    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+                    chosen.hazard = 1 + Math.floor(Math.random() * 3); // 1=fire, 2=bug, 3=frost
+                    chosen.hazardAge = 0;
+                    audio.chimeAlert();
+                    showNote(HAZARDS[chosen.hazard].alert);
+                }
+            }
+        }
+
+        // Grow crops smoothly (paused on plots currently experiencing a disaster)
         for (let i = 0; i < 6; i++) {
             const pl = plots[i];
-            if (pl.type > 0 && pl.growth < 1.0) {
+            if (pl.hazard > 0) {
+                pl.hazardAge += dt;
+            } else if (pl.type > 0 && pl.growth < 1.0) {
                 const boost = 1.0 + pl.water * 2.2;
                 pl.growth = Math.min(1.0, pl.growth + dt * 0.085 * game.speed * boost);
             }
             pl.water = Math.max(0.0, pl.water - dt * 0.22);
-            if (pl.water > 0.2) wateredCount++;
 
             plotUniform[i * 4] = pl.x;
             plotUniform[i * 4 + 1] = pl.y;
             plotUniform[i * 4 + 2] = pl.type;
             plotUniform[i * 4 + 3] = pl.growth;
             waterUniform[i] = pl.water;
+            hazardUniform[i] = pl.hazard;
         }
 
-        // Auto-farm helper when user isn't dragging
+        // Auto-farm helper (gives player 2.5s to rescue disasters first!)
         if (game.autoPlay && !pointerDown) {
             autoTimer += dt * game.speed;
             if (autoTimer > 1.35) {
                 autoTimer = 0;
-                // Priority: harvest ripe -> plant empty -> water growing
-                let pick = plots.find(p => p.type > 0 && p.growth >= 1.0)
+                let pick = plots.find(p => p.hazard > 0 && p.hazardAge > 2.5)
+                    || plots.find(p => p.type > 0 && p.hazard === 0 && p.growth >= 1.0)
                     || plots.find(p => p.type === 0)
-                    || plots.reduce((a, b) => (a.water < b.water ? a : b));
+                    || plots.find(p => p.hazard === 0);
                 if (pick) interactWithPlot(pick, false);
             }
         }
@@ -1349,6 +1470,7 @@
         gl.uniform4f(renderLoc.uBunny, bunny.x, bunny.y, 1.0, blinkB);
         gl.uniform4fv(renderLoc.uPlots, plotUniform);
         gl.uniform1fv(renderLoc.uWaterBoost, waterUniform);
+        gl.uniform1fv(renderLoc.uHazards, hazardUniform);
         gl.uniform3fv(renderLoc.uFwGlowPos, game.fwGlowPos);
         gl.uniform3fv(renderLoc.uFwGlowCol, game.fwGlowCol);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -1402,8 +1524,8 @@
             hudTimer = 0;
             elScore.textContent = String(game.score);
             elHarvest.textContent = game.harvested + " 顆";
+            elRescue.textContent = game.rescued + " 次";
             elGifts.textContent = game.gifts + " 張";
-            elTemp.textContent = wateredCount > 0 ? "澆水加速" : "自然生長";
             elLevel.textContent = LEVELS[game.levelIdx].title;
             const curReq = LEVELS[game.levelIdx].score;
             const nextReq = LEVELS[Math.min(LEVELS.length - 1, game.levelIdx + 1)].score;
