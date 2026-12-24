@@ -29,6 +29,7 @@
     const lblSpeed = document.getElementById("lbl-speed");
     const btnAuto = document.getElementById("btn-auto");
     const btnFirework = document.getElementById("btn-firework");
+    const btnConan = document.getElementById("btn-conan");
     const btnDrone = document.getElementById("btn-drone");
     const btnAudio = document.getElementById("btn-audio");
     const btnReset = document.getElementById("btn-reset");
@@ -1090,13 +1091,109 @@
 
     function burstFirework(x, y, pal, pattern) {
         const aspect = canvas.width / Math.max(1, canvas.height);
+        const mob = Math.min(1.0, Math.max(0.56, aspect * 1.15));
         audio.fireworkBloom();
 
         // Trigger soft ambient sky & plushie reflection
+        const glowCol = pattern >= 4 ? [0.64, 0.78, 0.94] : pal[0];
         game.fwGlowPos = [x, y, 0.95];
-        game.fwGlowCol = [pal[0][0], pal[0][1], pal[0][2]];
+        game.fwGlowCol = [glowCol[0], glowCol[1], glowCol[2]];
 
-        if (pattern === 3) {
+        if (pattern === 4) {
+            // Detective Conan Iconic Glasses + Red Voice-Changer Bowtie!
+            const glassCol = [0.80, 0.90, 0.98];
+            const glintCol = [0.96, 0.96, 0.92];
+            const bowCol = [0.94, 0.36, 0.44];
+
+            for (const side of [-1, 1]) {
+                const cx = side * 0.165 * mob;
+                const cy = 0.08 * mob;
+                const pts = 34;
+                for (let i = 0; i < pts; i++) {
+                    const a = (i / pts) * Math.PI * 2;
+                    const rx = Math.cos(a) * 0.115 * mob;
+                    const ry = Math.sin(a) * 0.088 * mob;
+                    addFwSpark(x, y, (cx + rx) / aspect, cy + ry, glassCol, 1.0, 0.34, 12.0, false, false);
+                }
+            }
+            for (let i = 0; i < 8; i++) {
+                const t = (-0.045 + (i / 7) * 0.09) * mob;
+                addFwSpark(x, y, t / aspect, 0.095 * mob, glassCol, 1.0, 0.35, 11.0, false, false);
+            }
+            for (let i = 0; i < 10; i++) {
+                const t = i / 9;
+                addFwSpark(x, y, ((0.10 + t * 0.12) * mob) / aspect, (0.03 + t * 0.10) * mob, glintCol, 1.0, 0.38, 12.5, false, i === 5);
+            }
+            const bowSegs = [
+                [[0, -0.14], [-0.15, -0.06]],
+                [[-0.15, -0.06], [-0.15, -0.22]],
+                [[-0.15, -0.22], [0, -0.14]],
+                [[0, -0.14], [0.15, -0.06]],
+                [[0.15, -0.06], [0.15, -0.22]],
+                [[0.15, -0.22], [0, -0.14]]
+            ];
+            for (const [a, b] of bowSegs) {
+                for (let i = 0; i < 10; i++) {
+                    const t = i / 9;
+                    const px = (a[0] + (b[0] - a[0]) * t) * mob;
+                    const py = (a[1] + (b[1] - a[1]) * t) * mob;
+                    addFwSpark(x, y, px / aspect, py, bowCol, 1.0, 0.33, 12.8, false, i === 5);
+                }
+            }
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2;
+                addFwSpark(x, y, (Math.cos(a) * 0.025 * mob) / aspect, (-0.14 + Math.sin(a) * 0.025) * mob, glintCol, 1.0, 0.36, 11.5, false, false);
+            }
+        } else if (pattern === 5) {
+            // Detective Conan Classic Keyhole Silhouette!
+            const keyGold = [0.94, 0.80, 0.54];
+            const keyBlue = [0.62, 0.78, 0.96];
+            const arcPts = 52;
+            for (let i = 0; i < arcPts; i++) {
+                const a = -Math.PI * 0.34 + (i / (arcPts - 1)) * (Math.PI * 1.68);
+                const px = Math.cos(a) * 0.145 * mob;
+                const py = (0.11 + Math.sin(a) * 0.145) * mob;
+                addFwSpark(x, y, px / aspect, py, keyGold, 1.0, 0.34, 12.8, false, i % 10 === 0);
+            }
+            const skirt = [
+                [[-0.070, -0.015], [-0.145, -0.26]],
+                [[-0.145, -0.26], [0.145, -0.26]],
+                [[0.145, -0.26], [0.070, -0.015]]
+            ];
+            for (const [a, b] of skirt) {
+                for (let i = 0; i < 16; i++) {
+                    const t = i / 15;
+                    addFwSpark(x, y, ((a[0] + (b[0] - a[0]) * t) * mob) / aspect, (a[1] + (b[1] - a[1]) * t) * mob, keyGold, 1.0, 0.34, 12.8, false, i === 8);
+                }
+            }
+            for (let i = 0; i < 24; i++) {
+                const a = (i / 24) * Math.PI * 2;
+                addFwSpark(x, y, (Math.cos(a) * 0.07 * mob) / aspect, (0.11 + Math.sin(a) * 0.07) * mob, keyBlue, 0.95, 0.42, 10.0, false, false);
+            }
+        } else if (pattern === 6) {
+            // Conan's Soccer Ball Firework!
+            const ballWhite = [0.94, 0.93, 0.90];
+            const ballBlue = [0.58, 0.76, 0.96];
+            const outer = 64;
+            for (let i = 0; i < outer; i++) {
+                const a = (i / outer) * Math.PI * 2;
+                addFwSpark(x, y, (Math.cos(a) * 0.23 * mob) / aspect, Math.sin(a) * 0.23 * mob, ballWhite, 1.0, 0.35, 12.5, false, i % 12 === 0);
+            }
+            for (let side = 0; side < 5; side++) {
+                const a1 = (side / 5) * Math.PI * 2 + Math.PI * 0.1;
+                const a2 = ((side + 1) / 5) * Math.PI * 2 + Math.PI * 0.1;
+                const p1x = Math.cos(a1) * 0.095 * mob, p1y = Math.sin(a1) * 0.095 * mob;
+                const p2x = Math.cos(a2) * 0.095 * mob, p2y = Math.sin(a2) * 0.095 * mob;
+                for (let j = 0; j < 7; j++) {
+                    const t = j / 6;
+                    addFwSpark(x, y, (p1x + (p2x - p1x) * t) / aspect, p1y + (p2y - p1y) * t, ballBlue, 1.0, 0.36, 11.8, false, false);
+                }
+                for (let j = 1; j <= 7; j++) {
+                    const r = (0.095 + (j / 7) * 0.135) * mob;
+                    addFwSpark(x, y, (Math.cos(a1) * r) / aspect, Math.sin(a1) * r, ballBlue, 1.0, 0.37, 11.0, false, false);
+                }
+            }
+        } else if (pattern === 3) {
             // Giant romantic heart-shaped firework burst
             const count = 96;
             for (let i = 0; i < count; i++) {
@@ -1155,8 +1252,24 @@
         }
     }
 
+    function launchConanShow() {
+        const patterns = [4, 5, 6]; // Glasses+Bowtie, Keyhole, Soccer Ball
+        const xs = [0.30, 0.52, 0.72];
+        const ys = [0.66, 0.74, 0.64];
+        for (let i = 0; i < 3; i++) {
+            setTimeout(() => {
+                launchFirework(xs[i], ys[i], patterns[i]);
+            }, i * 380);
+        }
+        showNote("真相只有一個！老公最愛美林了 ♥");
+    }
+
     btnFirework.addEventListener("click", () => {
         launchVolley(3);
+    });
+
+    btnConan.addEventListener("click", () => {
+        launchConanShow();
     });
 
     function updateFireworks(dt) {
