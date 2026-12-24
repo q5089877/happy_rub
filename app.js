@@ -32,6 +32,8 @@
     const btnDrone = document.getElementById("btn-drone");
     const btnAudio = document.getElementById("btn-audio");
     const btnReset = document.getElementById("btn-reset");
+    const btnCollapse = document.getElementById("btn-collapse");
+    const controlsPanel = document.getElementById("controls-panel");
 
     const LEVELS = [
         { score: 0, title: "Lv.1 微涼搓手", note: "美林，來回摩擦生熱，搓開冰霜小物就能放煙火跟無人機給你看 ♥" },
@@ -124,6 +126,11 @@
             game.droneShow = false;
         }
         updateDroneBtn();
+    });
+
+    btnCollapse.addEventListener("click", () => {
+        const collapsed = controlsPanel.classList.toggle("collapsed");
+        btnCollapse.textContent = collapsed ? "▴" : "▾";
     });
 
     // --- Soft Friction Rustle + Music-Box + Gentle Distant Firework Audio ---
